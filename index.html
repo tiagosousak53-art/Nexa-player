@@ -290,12 +290,13 @@ window.nexaBack=()=>{if($('#player').classList.contains('show')){$('#pc').click(
 /* ---------- Boot ---------- */
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 $('#cat').onclick=manager;
-(async()=>{if(!S.src)return;const c=J('ver',0)===3?await idbGet('raw'):null;if(c&&c.length)return ingest(c,1);
-if(S.src.k==='file')return say('Selecione o arquivo M3U novamente.');
-say('Recarregando sua lista...');try{ingest(S.src.k==='xt'?(await xtream(S.src)).map(x=>(x.pre=1,x)):parseM3U(await fx(S.src.u,S.src.x).then(r=>r.text())))}catch{say('Não foi possível recarregar. Entre 
-/* === BUSCA APENAS A FOTO OFICIAL DA SÉRIE (SEM ALTERAR LAYOUT) === */
+()=>{if(!S.src)return;const a=S.src.k;
+if(a==='file')return say('Selecione o arquivo novamente');
+say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.error(e)}};
+
+/* === BUSCA AUTOMÁTICA DE PÔSTER REAL DAS SÉRIES (SEM ALTERAR LAYOUT) === */
 (function() {
-  const cachePosters = JSON.parse(localStorage.getItem('tms_posters_v2') || '{}');
+  const cachePosters = JSON.parse(localStorage.getItem('tms_posters_v3') || '{}');
 
   function limparTitulo(nome) {
     return (nome || '')
@@ -310,13 +311,13 @@ say('Recarregando sua lista...');try{ingest(S.src.k==='xt'?(await xtream(S.src))
     if (cachePosters[chave]) return cachePosters[chave];
 
     try {
-      const res = await fetch(`https://tvmaze.com{encodeURIComponent(chave)}`);
+      const res = await fetch('https://tvmaze.com' + encodeURIComponent(chave));
       if (res.ok) {
         const dados = await res.json();
-        const foto = dados?.image?.medium || dados?.image?.original || '';
+        const foto = dados && dados.image ? (dados.image.medium || dados.image.original) : '';
         if (foto) {
           cachePosters[chave] = foto;
-          localStorage.setItem('tms_posters_v2', JSON.stringify(cachePosters));
+          localStorage.setItem('tms_posters_v3', JSON.stringify(cachePosters));
           return foto;
         }
       }
@@ -325,18 +326,18 @@ say('Recarregando sua lista...');try{ingest(S.src.k==='xt'?(await xtream(S.src))
   }
 
   async function preencherCapasSeries() {
-    // Pega apenas os cards que são séries (id começando com 's' ou dentro da aba Séries)
     const cards = document.querySelectorAll('[data-id^="s"], .card, .item');
     for (const card of cards) {
       if (card.dataset.capaPronta) continue;
 
-      const ehAbaSeries = card.dataset.id?.startsWith('s') ||
-        document.querySelector('.active, [aria-selected="true"]')?.textContent?.toLowerCase().includes('série');
+      const abaAtiva = document.querySelector('.active, [aria-selected="true"]');
+      const ehAbaSeries = (card.dataset.id && card.dataset.id.startsWith('s')) ||
+        (abaAtiva && abaAtiva.textContent.toLowerCase().includes('série'));
       if (!ehAbaSeries) continue;
 
       const img = card.querySelector('img');
       const tituloEl = card.querySelector('.title, .name, h3, h4, p, span');
-      const titulo = (tituloEl?.textContent || img?.alt || '').trim();
+      const titulo = ((tituloEl && tituloEl.textContent) || (img && img.alt) || '').trim();
 
       if (!img || !titulo) continue;
 
@@ -348,11 +349,10 @@ say('Recarregando sua lista...');try{ingest(S.src.k==='xt'?(await xtream(S.src))
     }
   }
 
-  const obs = new MutationObserver(() => {
+  const obs = new MutationObserver(function() {
     clearTimeout(window._tCapa);
     window._tCapa = setTimeout(preencherCapasSeries, 250);
   });
   obs.observe(document.body, { childList: true, subtree: true });
 })();
-
 </script></body></html>
