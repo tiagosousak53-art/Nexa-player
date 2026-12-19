@@ -294,12 +294,10 @@ $('#cat').onclick=manager;
 if(a==='file')return say('Selecione o arquivo novamente');
 say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.error(e)}};
 
-/* === BUSCA INTELIGENTE DE CAPAS (ANIMES + SÉRIES + FILA SEM BLOQUEIO) === */
+/* === BUSCA RÁPIDA DE CAPAS (VELOCIDADE V6 + NARUTO CORRIGIDO) === */
 (function() {
-  const CACHE_KEY = 'nexa_posters_oficiais_v7';
+  const CACHE_KEY = 'nexa_posters_oficiais_v8';
   const cache = JSON.parse(localStorage.getItem(CACHE_KEY) || '{}');
-  const fila = [];
-  let processandoFila = false;
 
   const dicionarioPT = {
     'todo mundo odeia o chris': 'Everybody Hates Chris',
@@ -373,7 +371,7 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
     return '';
   }
 
-  async function resolverCapa(item) {
+  async function buscarPosterRapido(item) {
     const query = limparNome(item.n);
     const chave = query.toLowerCase();
     if (!chave || chave.length < 2) return '';
@@ -401,56 +399,37 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
     return foto;
   }
 
-  async function processarFila() {
-    if (processandoFila) return;
-    processandoFila = true;
-
-    while (fila.length > 0) {
-      const { card, item } = fila.shift();
-      if (!document.body.contains(card)) continue;
-
-      const foto = await resolverCapa(item);
-      if (foto) {
-        item.l = foto;
-        const posterBox = card.firstElementChild;
-        if (posterBox) {
-          posterBox.innerHTML = `<img src="${foto}" alt="${item.n}" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit">`;
-        }
-      }
-      await new Promise(r => setTimeout(r, 220));
-    }
-
-    processandoFila = false;
-  }
-
-  function enfileirarCardsVisiveis() {
+  async function carregarCapasNaGrade() {
     if (typeof S === 'undefined' || !S.items) return;
 
     const cardsVisiveis = document.querySelectorAll('.card');
     for (const card of cardsVisiveis) {
-      if (card.dataset.nexaV7) continue;
+      if (card.dataset.nexaV8) continue;
+      card.dataset.nexaV8 = '1';
 
       const id = card.dataset.id;
       const item = id && S.map ? S.map.get(id) : null;
       if (!item || (item.t !== 'series' && item.t !== 'anime')) continue;
 
-      if (item.l && /^https?:\/\//i.test(item.l) && !(palavrasAnime.test(item.n) && item.l.includes('tvmaze'))) {
-        card.dataset.nexaV7 = '1';
-        continue;
-      }
+      if (item.l && /^https?:\/\//i.test(item.l) && !(palavrasAnime.test(item.n) && item.l.includes('tvmaze'))) continue;
 
-      card.dataset.nexaV7 = '1';
-      fila.push({ card, item });
+      buscarPosterRapido(item).then(foto => {
+        if (!foto) return;
+        item.l = foto;
+        const posterBox = card.firstElementChild;
+        if (posterBox) {
+          posterBox.innerHTML = `<img src="${foto}" alt="${item.n}" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit">`;
+        }
+      });
     }
-    processarFila();
   }
 
   const obs = new MutationObserver(() => {
     clearTimeout(window._tNexaCapas);
-    window._tNexaCapas = setTimeout(enfileirarCardsVisiveis, 250);
+    window._tNexaCapas = setTimeout(carregarCapasNaGrade, 150);
   });
   obs.observe(document.body, { childList: true, subtree: true });
-  setTimeout(enfileirarCardsVisiveis, 400);
+  setTimeout(carregarCapasNaGrade, 300);
 })();
 
 /* === PONTE ANDROID === */
