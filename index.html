@@ -434,4 +434,28 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
 
 /* === PONTE ANDROID === */
 (function(){if(typeof play==='function'){const p=play;play=function(u,t,l){if(window.NexaAndroid&&window.NexaAndroid.abrirExoPlayer){return window.NexaAndroid.abrirExoPlayer(String(u),String(t||(S.cur&&S.cur.n)||'NEXA'),String(l||(S.cur&&S.cur.l)||''))}return p.apply(this,arguments)}}})();
+/* === SALVAMENTO AUTOMÁTICO DA LISTA GIGANTE (SAFARI E APK) === */
+(async function(){
+  if (!S.src) return;
+  try {
+    say('Restaurando sua lista salva...');
+    const salva = await idbGet('raw');
+    if (Array.isArray(salva) && salva.length) {
+      ingest(salva, true);
+      return;
+    }
+    if (S.src.k === 'url' && S.src.u) {
+      const raw = parseM3U(await fx(S.src.u, S.src.x).then(r => r.text()));
+      if (raw.length) ingest(raw);
+    } else if (S.src.k === 'xt') {
+      const raw = (await xtream(S.src)).map(x => (x.pre = 1, x));
+      if (raw.length) ingest(raw);
+    } else {
+      say('Selecione o arquivo novamente');
+    }
+  } catch (e) {
+    say('Não foi possível restaurar automaticamente.');
+  }
+})();
 </script></body></html>
+
