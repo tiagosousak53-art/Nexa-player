@@ -294,9 +294,9 @@ $('#cat').onclick=manager;
 if(a==='file')return say('Selecione o arquivo novamente');
 say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.error(e)}};
 
-/* === PREENCHE AS CAPAS OFICIAIS DIRETO NO S.ITEMS DO NEXA === */
+/* === PREENCHE AS CAPAS OFICIAIS DIRETO NO S.ITEMS DO NEXA (COM PLANO B) === */
 (function() {
-  const CACHE_KEY = 'nexa_posters_oficiais_v5';
+  const CACHE_KEY = 'nexa_posters_oficiais_v6';
   const cache = JSON.parse(localStorage.getItem(CACHE_KEY) || '{}');
 
   const dicionarioPT = {
@@ -316,36 +316,77 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
     'cavaleiros do zodíaco': 'Saint Seiya',
     'dragon ball z': 'Dragon Ball Z',
     'naruto': 'Naruto',
-    'one piece': 'One Piece'
+    'one piece': 'One Piece',
+    'os simpsons': 'The Simpsons',
+    'uma família da pesada': 'Family Guy',
+    'bob esponja': 'SpongeBob SquarePants'
   };
 
   function limparNome(nome) {
     let limpo = (nome || '')
-      .replace(/\(dublado\)|\(legendado\)|\[.*?\]|\b(S\d+|T\d+|Temporada\s*\d+|4K|FHD|HD|SD|L|D)\b/gi, '')
-      .replace(/[:\-–|].*$/, '')
+      .replace(/\(dublado\)|\(legendado\)|\(dual\)|\[.*?\]|\b(S\d+|T\d+|Temporada\s*\d+|4K|FHD|HD|SD|1080p|720p|20\d{2}|19\d{2}|L|D)\b/gi, '')
+      .replace(/[:\-–|/].*$/, '')
+      .replace(/\s+/g, ' ')
       .trim();
     const lower = limpo.toLowerCase();
     return dicionarioPT[lower] || limpo;
+  }
+
+  async function buscarNaWikipedia(tituloOriginal, lang) {
+    try {
+      const urlWiki = `https://${lang}.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(tituloOriginal + ' série')}&gsrlimit=1&prop=pageimages&pithumbsize=400&format=json&origin=*`;
+      const res = await fetch(urlWiki);
+      if (res.ok) {
+        const data = await res.json();
+        const pages = data && data.query && data.query.pages;
+        if (pages) {
+          const primeira = Object.values(pages)[0];
+          if (primeira && primeira.thumbnail && primeira.thumbnail.source) {
+            return primeira.thumbnail.source;
+          }
+        }
+      }
+    } catch (e) {}
+    return '';
   }
 
   async function buscarPoster(nomeSerie) {
     const query = limparNome(nomeSerie);
     const chave = query.toLowerCase();
     if (!chave || chave.length < 2) return '';
-    if (cache[chave] !== undefined) return cache[chave];
+    if (cache[chave]) return cache[chave];
 
+    // Tentativa 1: Base principal de séries (TVMaze)
     try {
       const host = ['https://', 'api.', 'tvmaze', '.com', '/singlesearch/shows?q='].join('');
       const res = await fetch(host + encodeURIComponent(query));
       if (res.ok) {
         const dados = await res.json();
         const foto = (dados && dados.image && (dados.image.medium || dados.image.original)) || '';
-        cache[chave] = foto;
-        localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
-        return foto;
+        if (foto) {
+          cache[chave] = foto;
+          localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
+          return foto;
+        }
       }
     } catch (e) {}
-    cache[chave] = '';
+
+    // Tentativa 2 (Plano B): Busca na Wikipedia em Português (pega títulos em PT e produções nacionais)
+    const fotoPT = await buscarNaWikipedia(query, 'pt');
+    if (fotoPT) {
+      cache[chave] = fotoPT;
+      localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
+      return fotoPT;
+    }
+
+    // Tentativa 3 (Plano C): Busca na Wikipedia em Inglês
+    const fotoEN = await buscarNaWikipedia(query, 'en');
+    if (fotoEN) {
+      cache[chave] = fotoEN;
+      localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
+      return fotoEN;
+    }
+
     return '';
   }
 
