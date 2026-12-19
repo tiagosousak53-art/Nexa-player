@@ -432,9 +432,104 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
   setTimeout(carregarCapasNaGrade, 300);
 })();
 
-/* === PONTE ANDROID === */
-(function(){if(typeof play==='function'){const p=play;play=function(u,t,l){if(window.NexaAndroid&&window.NexaAndroid.abrirExoPlayer){return window.NexaAndroid.abrirExoPlayer(String(u),String(t||(S.cur&&S.cur.n)||'NEXA'),String(l||(S.cur&&S.cur.l)||''))}return p.apply(this,arguments)}}})();
-/* === SALVAMENTO AUTOMÁTICO DA LISTA GIGANTE (SAFARI E APK) === */
+/* === PONTE ANDROID + SINOPSE + BOTAO EXTERNO NAS SERIES === */
+(function() {
+  // 1. Faz o Player Interno do APK tocar TV ao vivo, Filmes e Series direto
+  if (typeof play === 'function') {
+    const playOriginal = play;
+    play = function(it, s, i) {
+      let u = it.u, title = it.n, id = it.id;
+      if (it.t === 'series') {
+        const eps = (it.seasons || {})[s];
+        if (eps && eps[i]) {
+          u = eps[i].u;
+          title = it.n + ' - ' + eps[i].n;
+          id = eps[i].id;
+        }
+      }
+      if (u && window.AndroidPlayer) {
+        try {
+          const rs = (S.hist && S.hist[id] && S.hist[id].t) ? S.hist[id].t : 0;
+          if (rs > 5 && it.t !== 'live' && typeof AndroidPlayer.playVideoAt === 'function') {
+            AndroidPlayer.playVideoAt(u, title, Math.floor((rs - 2) * 1000));
+            return;
+          }
+          if (typeof AndroidPlayer.playVideo === 'function') {
+            AndroidPlayer.playVideo(u, title);
+            return;
+          }
+        } catch (e) {}
+      }
+      return playOriginal.apply(this, arguments);
+    };
+  }
+
+  // 2. Adiciona botao visivel de Player Externo nas Series e busca Sinopse em PT
+  const cacheSinopse = {};
+  async function buscarSinopsePT(nome) {
+    const limpo = String(nome || '').replace(/[\[(][^\])]*[\])]/g, '').replace(/\b(dublado|legendado|dual|4k|fhd|hd|1080p|720p)\b/gi, '').trim();
+    if (!limpo || limpo.length < 2) return '';
+    if (cacheSinopse[limpo] !== undefined) return cacheSinopse[limpo];
+    try {
+      const host = ['https://', 'pt.', 'wikipedia.org', '/api/rest_v1/page/summary/'].join('');
+      const r = await fetch(host + encodeURIComponent(limpo));
+      if (r.ok) {
+        const d = await r.json();
+        if (d && d.extract && d.type !== 'disambiguation') {
+          cacheSinopse[limpo] = d.extract;
+          return d.extract;
+        }
+      }
+    } catch (e) {}
+    cacheSinopse[limpo] = '';
+    return '';
+  }
+
+  if (typeof drawDetail === 'function') {
+    const drawOriginal = drawDetail;
+    drawDetail = function(it, sn) {
+      drawOriginal.apply(this, arguments);
+      // Coloca botao de Player Externo nas series (tocando o episodio selecionado)
+      if (it && it.t === 'series') {
+        const box = document.getElementById('box');
+        const btnFechar = box && box.querySelector('[data-a="close"]');
+        if (btnFechar && !box.querySelector('[data-a="ext-ser"]')) {
+          const b = document.createElement('button');
+          b.className = 'btn';
+          b.setAttribute('data-a', 'ext-ser');
+          b.textContent = '↗ Player Externo (VLC / MX)';
+          b.onclick = () => {
+            const sel = document.getElementById('ss');
+            const temp = sel ? sel.value : sn;
+            const eps = (it.seasons || {})[temp] || [];
+            const ep = eps[0];
+            if (ep && ep.u && typeof openExt === 'function') openExt(ep.u);
+          };
+          btnFechar.parentNode.insertBefore(b, btnFechar);
+        }
+        // Deixa o icone externo de cada episodio mais visivel
+        box && box.querySelectorAll('.ex').forEach(el => {
+          el.textContent = '↗ VLC/MX';
+          el.style.background = 'rgba(255,255,255,0.12)';
+          el.style.borderRadius = '6px';
+          el.style.padding = '2px 8px';
+          el.style.fontSize = '11px';
+        });
+      }
+      // Busca sinopse em portugues se ainda nao tiver
+      if (it && !it.d) {
+        buscarSinopsePT(it.n).then(txt => {
+          if (!txt) return;
+          it.d = txt;
+          const synEl = document.querySelector('#box .syn');
+          if (synEl) synEl.textContent = txt;
+        });
+      }
+    };
+  }
+})();
+
+/* === SALVAMENTO AUTOMATICO DA LISTA GIGANTE (SAFARI E APK) === */
 (async function(){
   if (!S.src) return;
   try {
@@ -454,8 +549,7 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
       say('Selecione o arquivo novamente');
     }
   } catch (e) {
-    say('Não foi possível restaurar automaticamente.');
+    say('Nao foi possivel restaurar automaticamente.');
   }
 })();
 </script></body></html>
-
