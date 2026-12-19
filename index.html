@@ -423,4 +423,7 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
   obs.observe(document.body, { childList: true, subtree: true });
   setTimeout(carregarCapasNaGrade, 400);
 })();
+  /* === PONTE ANDROID === */
+(function(){if(typeof play==='function'){const p=play;play=function(u,t,l){if(window.NexaAndroid&&window.NexaAndroid.abrirExoPlayer){return window.NexaAndroid.abrirExoPlayer(String(u),String(t||(S.cur&&S.cur.n)||'NEXA'),String(l||(S.cur&&S.cur.l)||''))}return p.apply(this,arguments)}}})();
+
 </script></body></html>
