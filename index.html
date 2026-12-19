@@ -432,14 +432,17 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
   setTimeout(carregarCapasNaGrade, 300);
 })();
 
-/* === PONTE ANDROID + SINOPSE + BOTAO EXTERNO NAS SERIES === */
+/* === PONTE ANDROID (EXOPLAYER NATIVO) + SINOPSE + BOTAO EXTERNO === */
 (function() {
-  // 1. Faz o Player Interno do APK tocar TV ao vivo, Filmes e Series direto
   if (typeof play === 'function') {
     const playOriginal = play;
     play = function(it, s, i) {
-      let u = it.u, title = it.n, id = it.id;
-      if (it.t === 'series') {
+      let u = it && it.u ? it.u : '';
+      let title = it && it.n ? it.n : 'NEXA';
+      let poster = it && it.l ? it.l : '';
+      let id = it && it.id ? it.id : '';
+
+      if (it && it.t === 'series') {
         const eps = (it.seasons || {})[s];
         if (eps && eps[i]) {
           u = eps[i].u;
@@ -447,24 +450,22 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
           id = eps[i].id;
         }
       }
-      if (u && window.AndroidPlayer) {
-        try {
-          const rs = (S.hist && S.hist[id] && S.hist[id].t) ? S.hist[id].t : 0;
-          if (rs > 5 && it.t !== 'live' && typeof AndroidPlayer.playVideoAt === 'function') {
-            AndroidPlayer.playVideoAt(u, title, Math.floor((rs - 2) * 1000));
-            return;
-          }
-          if (typeof AndroidPlayer.playVideo === 'function') {
-            AndroidPlayer.playVideo(u, title);
-            return;
-          }
-        } catch (e) {}
+
+      if (u && window.NexaAndroid && typeof window.NexaAndroid.abrirExoPlayer === 'function') {
+        window.NexaAndroid.abrirExoPlayer(String(u), String(title), String(poster));
+        return;
       }
+
+      if (u && window.AndroidPlayer && typeof window.AndroidPlayer.playVideo === 'function') {
+        window.AndroidPlayer.playVideo(String(u), String(title));
+        return;
+      }
+
       return playOriginal.apply(this, arguments);
     };
+    play._nexaHook = true;
   }
 
-  // 2. Adiciona botao visivel de Player Externo nas Series e busca Sinopse em PT
   const cacheSinopse = {};
   async function buscarSinopsePT(nome) {
     const limpo = String(nome || '').replace(/[\[(][^\])]*[\])]/g, '').replace(/\b(dublado|legendado|dual|4k|fhd|hd|1080p|720p)\b/gi, '').trim();
@@ -489,7 +490,6 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
     const drawOriginal = drawDetail;
     drawDetail = function(it, sn) {
       drawOriginal.apply(this, arguments);
-      // Coloca botao de Player Externo nas series (tocando o episodio selecionado)
       if (it && it.t === 'series') {
         const box = document.getElementById('box');
         const btnFechar = box && box.querySelector('[data-a="close"]');
@@ -507,7 +507,6 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
           };
           btnFechar.parentNode.insertBefore(b, btnFechar);
         }
-        // Deixa o icone externo de cada episodio mais visivel
         box && box.querySelectorAll('.ex').forEach(el => {
           el.textContent = '↗ VLC/MX';
           el.style.background = 'rgba(255,255,255,0.12)';
@@ -516,7 +515,6 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
           el.style.fontSize = '11px';
         });
       }
-      // Busca sinopse em portugues se ainda nao tiver
       if (it && !it.d) {
         buscarSinopsePT(it.n).then(txt => {
           if (!txt) return;
