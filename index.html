@@ -294,7 +294,7 @@ $('#cat').onclick=manager;
 if(a==='file')return say('Selecione o arquivo novamente');
 say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.error(e)}};
 
-/* === TROCA AS INICIAIS ROXAS PELA FOTO OFICIAL DA SÉRIE === */
+/* === TROCA AS INICIAIS ROXAS PELA FOTO OFICIAL DA SÉRIE (SEM ALTERAR LAYOUT) === */
 (function() {
   const cache = JSON.parse(localStorage.getItem('nexa_series_posters_v1') || '{}');
 
@@ -311,8 +311,8 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
     if (cache[chave] !== undefined) return cache[chave];
 
     try {
-      const url = 'https://tvmaze.com' + encodeURIComponent(chave);
-      const res = await fetch(url);
+      const apiBase = 'https://tvmaze.com';
+      const res = await fetch(apiBase + encodeURIComponent(chave));
       if (res.ok) {
         const dados = await res.json();
         const foto = (dados && dados.image && (dados.image.medium || dados.image.original)) || '';
@@ -326,20 +326,17 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
   }
 
   async function atualizarCardsSeries() {
-    // Pega todos os cards da grade atual
     const cards = document.querySelectorAll('[data-id], .card, .item, article');
     for (const card of cards) {
       if (card.dataset.posterChecado) continue;
 
-      // Pega o texto do título da série abaixo do quadro roxo
       const textos = Array.from(card.querySelectorAll('div, p, span, h3, h4'))
         .map(el => el.textContent.trim())
-        .filter(t => t.length > 2); // Ignora as 2 letras iniciais ('DC', 'FK', 'TG')
+        .filter(t => t.length > 2);
 
       const titulo = textos[textos.length - 1] || '';
       if (!titulo) continue;
 
-      // Só roda se o card ainda NÃO tem <img> (ou seja, está mostrando as iniciais roxas)
       const imgExistente = card.querySelector('img');
       if (imgExistente && imgExistente.src && imgExistente.complete && imgExistente.naturalWidth > 0) {
         card.dataset.posterChecado = '1';
@@ -350,7 +347,6 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
       const foto = await buscarPoster(titulo);
       if (!foto) continue;
 
-      // Acha a caixa roxa das iniciais (o primeiro bloco filho com altura maior que 100px)
       const caixaRoxa = Array.from(card.children).find(el => el.offsetHeight >= 100) || card.firstElementChild;
       if (caixaRoxa) {
         caixaRoxa.style.position = 'relative';
