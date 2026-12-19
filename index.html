@@ -294,10 +294,12 @@ $('#cat').onclick=manager;
 if(a==='file')return say('Selecione o arquivo novamente');
 say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.error(e)}};
 
-/* === PREENCHE AS CAPAS OFICIAIS DIRETO NO S.ITEMS DO NEXA (COM PLANO B) === */
+/* === BUSCA INTELIGENTE DE CAPAS (ANIMES + SÉRIES + FILA SEM BLOQUEIO) === */
 (function() {
-  const CACHE_KEY = 'nexa_posters_oficiais_v6';
+  const CACHE_KEY = 'nexa_posters_oficiais_v7';
   const cache = JSON.parse(localStorage.getItem(CACHE_KEY) || '{}');
+  const fila = [];
+  let processandoFila = false;
 
   const dicionarioPT = {
     'todo mundo odeia o chris': 'Everybody Hates Chris',
@@ -310,21 +312,23 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
     'dois homens e meio': 'Two and a Half Men',
     'sobrenatural': 'Supernatural',
     'a casa do dragão': 'House of the Dragon',
-    'game of thrones': 'Game of Thrones',
     'la casa de papel': 'Money Heist',
     'round 6': 'Squid Game',
     'cavaleiros do zodíaco': 'Saint Seiya',
-    'dragon ball z': 'Dragon Ball Z',
-    'naruto': 'Naruto',
-    'one piece': 'One Piece',
+    'os cavaleiros do zodíaco': 'Saint Seiya',
+    'a escola de vampiros': 'Vampire Academy',
+    'o mentalista': 'The Mentalist',
+    'lista negra': 'The Blacklist',
     'os simpsons': 'The Simpsons',
     'uma família da pesada': 'Family Guy',
     'bob esponja': 'SpongeBob SquarePants'
   };
 
+  const palavrasAnime = /\b(naruto|shippuden|boruto|one piece|dragon ball|bleach|demon slayer|kimetsu|jujutsu|attack on titan|shingeki|solo leveling|black clover|overlord|slime|isekai|sword art|hunter x hunter|fullmetal|death note|tokyo revengers|chainsaw|boku no hero|my hero academia|saint seiya|yu-gi-oh|pokemon|digimon)\b/i;
+
   function limparNome(nome) {
     let limpo = (nome || '')
-      .replace(/\(dublado\)|\(legendado\)|\(dual\)|\[.*?\]|\b(S\d+|T\d+|Temporada\s*\d+|4K|FHD|HD|SD|1080p|720p|20\d{2}|19\d{2}|L|D)\b/gi, '')
+      .replace(/\(dublado\)|\(legendado\)|\(dub\)|\(leg\)|\(dual\)|\[.*?\]|\b(S\d+|T\d+|Temporada\s*\d+|4K|FHD|HD|SD|1080p|720p|L|D|20\d\d|19\d\d)\b/gi, '')
       .replace(/[:\-–|/].*$/, '')
       .replace(/\s+/g, ' ')
       .trim();
@@ -332,98 +336,123 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
     return dicionarioPT[lower] || limpo;
   }
 
-  async function buscarNaWikipedia(tituloOriginal, lang) {
-    try {
-      const urlWiki = `https://${lang}.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(tituloOriginal + ' série')}&gsrlimit=1&prop=pageimages&pithumbsize=400&format=json&origin=*`;
-      const res = await fetch(urlWiki);
-      if (res.ok) {
-        const data = await res.json();
-        const pages = data && data.query && data.query.pages;
-        if (pages) {
-          const primeira = Object.values(pages)[0];
-          if (primeira && primeira.thumbnail && primeira.thumbnail.source) {
-            return primeira.thumbnail.source;
-          }
-        }
-      }
-    } catch (e) {}
-    return '';
-  }
-
-  async function buscarPoster(nomeSerie) {
-    const query = limparNome(nomeSerie);
-    const chave = query.toLowerCase();
-    if (!chave || chave.length < 2) return '';
-    if (cache[chave]) return cache[chave];
-
-    // Tentativa 1: Base principal de séries (TVMaze)
+  async function buscarNoTVMaze(query) {
     try {
       const host = ['https://', 'api.', 'tvmaze', '.com', '/singlesearch/shows?q='].join('');
       const res = await fetch(host + encodeURIComponent(query));
       if (res.ok) {
         const dados = await res.json();
-        const foto = (dados && dados.image && (dados.image.medium || dados.image.original)) || '';
-        if (foto) {
-          cache[chave] = foto;
-          localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
-          return foto;
-        }
+        return (dados && dados.image && (dados.image.medium || dados.image.original)) || '';
       }
     } catch (e) {}
-
-    // Tentativa 2 (Plano B): Busca na Wikipedia em Português (pega títulos em PT e produções nacionais)
-    const fotoPT = await buscarNaWikipedia(query, 'pt');
-    if (fotoPT) {
-      cache[chave] = fotoPT;
-      localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
-      return fotoPT;
-    }
-
-    // Tentativa 3 (Plano C): Busca na Wikipedia em Inglês
-    const fotoEN = await buscarNaWikipedia(query, 'en');
-    if (fotoEN) {
-      cache[chave] = fotoEN;
-      localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
-      return fotoEN;
-    }
-
     return '';
   }
 
-  async function carregarCapasNaGrade() {
+  async function buscarNoAnimeDB(query) {
+    try {
+      const host = ['https://', 'api.', 'jikan', '.moe', '/v4/anime?limit=1&q='].join('');
+      const res = await fetch(host + encodeURIComponent(query));
+      if (res.ok) {
+        const json = await res.json();
+        const item = json && json.data && json.data[0];
+        return (item && item.images && item.images.jpg && (item.images.jpg.large_image_url || item.images.jpg.image_url)) || '';
+      }
+    } catch (e) {}
+    return '';
+  }
+
+  async function buscarNaWikiPT(query) {
+    try {
+      const host = ['https://', 'pt.', 'wikipedia', '.org', '/api/rest_v1/page/summary/'].join('');
+      const res = await fetch(host + encodeURIComponent(query));
+      if (res.ok) {
+        const dados = await res.json();
+        return (dados && dados.thumbnail && dados.thumbnail.source) || '';
+      }
+    } catch (e) {}
+    return '';
+  }
+
+  async function resolverCapa(item) {
+    const query = limparNome(item.n);
+    const chave = query.toLowerCase();
+    if (!chave || chave.length < 2) return '';
+    if (cache[chave]) return cache[chave];
+
+    const ehAnime = item.t === 'anime' || palavrasAnime.test(item.n || '');
+    let foto = '';
+
+    if (ehAnime) {
+      foto = await buscarNoAnimeDB(query);
+      if (!foto) foto = await buscarNoTVMaze(query);
+    } else {
+      foto = await buscarNoTVMaze(query);
+      if (!foto) foto = await buscarNoAnimeDB(query);
+      if (!foto) {
+        const nomeLimpoPT = (item.n || '').replace(/\(.*?\)|\[.*?\]/g, '').replace(/[:\-–|].*$/, '').trim();
+        foto = await buscarNaWikiPT(nomeLimpoPT);
+      }
+    }
+
+    if (foto) {
+      cache[chave] = foto;
+      localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
+    }
+    return foto;
+  }
+
+  async function processarFila() {
+    if (processandoFila) return;
+    processandoFila = true;
+
+    while (fila.length > 0) {
+      const { card, item } = fila.shift();
+      if (!document.body.contains(card)) continue;
+
+      const foto = await resolverCapa(item);
+      if (foto) {
+        item.l = foto;
+        const posterBox = card.firstElementChild;
+        if (posterBox) {
+          posterBox.innerHTML = `<img src="${foto}" alt="${item.n}" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit">`;
+        }
+      }
+      await new Promise(r => setTimeout(r, 220));
+    }
+
+    processandoFila = false;
+  }
+
+  function enfileirarCardsVisiveis() {
     if (typeof S === 'undefined' || !S.items) return;
 
     const cardsVisiveis = document.querySelectorAll('.card');
     for (const card of cardsVisiveis) {
-      if (card.dataset.nexaCapa) continue;
-      card.dataset.nexaCapa = '1';
+      if (card.dataset.nexaV7) continue;
 
       const id = card.dataset.id;
       const item = id && S.map ? S.map.get(id) : null;
       if (!item || (item.t !== 'series' && item.t !== 'anime')) continue;
 
-      if (item.l && /^https?:\/\//i.test(item.l)) continue;
-
-      const foto = await buscarPoster(item.n);
-      if (!foto) continue;
-
-      item.l = foto;
-
-      const posterBox = card.firstElementChild;
-      if (posterBox) {
-        posterBox.innerHTML = `<img src="${foto}" alt="${item.n}" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit">`;
+      if (item.l && /^https?:\/\//i.test(item.l) && !(palavrasAnime.test(item.n) && item.l.includes('tvmaze'))) {
+        card.dataset.nexaV7 = '1';
+        continue;
       }
+
+      card.dataset.nexaV7 = '1';
+      fila.push({ card, item });
     }
+    processarFila();
   }
 
   const obs = new MutationObserver(() => {
     clearTimeout(window._tNexaCapas);
-    window._tNexaCapas = setTimeout(carregarCapasNaGrade, 200);
+    window._tNexaCapas = setTimeout(enfileirarCardsVisiveis, 250);
   });
   obs.observe(document.body, { childList: true, subtree: true });
-  setTimeout(carregarCapasNaGrade, 400);
+  setTimeout(enfileirarCardsVisiveis, 400);
 })();
-  /* === PONTE ANDROID === */
-(function(){if(typeof play==='function'){const p=play;play=function(u,t,l){if(window.NexaAndroid&&window.NexaAndroid.abrirExoPlayer){return window.NexaAndroid.abrirExoPlayer(String(u),String(t||(S.cur&&S.cur.n)||'NEXA'),String(l||(S.cur&&S.cur.l)||''))}return p.apply(this,arguments)}}})();
 
+/* === PONTE ANDROID === */
+(function(){if(typeof play==='function'){const p=play;play=function(u,t,l){if(window.NexaAndroid&&window.NexaAndroid.abrirExoPlayer){return window.NexaAndroid.abrirExoPlayer(String(u),String(t||(S.cur&&S.cur.n)||'NEXA'),String(l||(S.cur&&S.cur.l)||''))}return p.apply(this,arguments)}}})();
 </script></body></html>
