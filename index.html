@@ -294,65 +294,77 @@ $('#cat').onclick=manager;
 if(a==='file')return say('Selecione o arquivo novamente');
 say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.error(e)}};
 
-/* === BUSCA AUTOMÁTICA DE PÔSTER REAL DAS SÉRIES (SEM ALTERAR LAYOUT) === */
+/* === TROCA AS INICIAIS ROXAS PELA FOTO OFICIAL DA SÉRIE === */
 (function() {
-  const cachePosters = JSON.parse(localStorage.getItem('tms_posters_v3') || '{}');
+  const cache = JSON.parse(localStorage.getItem('nexa_series_posters_v1') || '{}');
 
-  function limparTitulo(nome) {
+  function limparNome(nome) {
     return (nome || '')
       .replace(/\(dublado\)|\(legendado\)|\[.*?\]|\b(S\d+|T\d+|Temporada\s*\d+|4K|FHD|HD|SD)\b/gi, '')
       .replace(/[:\-–|].*$/, '')
       .trim();
   }
 
-  async function pegarCapaOficial(titulo) {
-    const chave = limparTitulo(titulo).toLowerCase();
+  async function buscarPoster(titulo) {
+    const chave = limparNome(titulo).toLowerCase();
     if (!chave || chave.length < 2) return '';
-    if (cachePosters[chave]) return cachePosters[chave];
+    if (cache[chave] !== undefined) return cache[chave];
 
     try {
-      const res = await fetch('https://tvmaze.com' + encodeURIComponent(chave));
+      const url = 'https://tvmaze.com' + encodeURIComponent(chave);
+      const res = await fetch(url);
       if (res.ok) {
         const dados = await res.json();
-        const foto = dados && dados.image ? (dados.image.medium || dados.image.original) : '';
-        if (foto) {
-          cachePosters[chave] = foto;
-          localStorage.setItem('tms_posters_v3', JSON.stringify(cachePosters));
-          return foto;
-        }
+        const foto = (dados && dados.image && (dados.image.medium || dados.image.original)) || '';
+        cache[chave] = foto;
+        localStorage.setItem('nexa_series_posters_v1', JSON.stringify(cache));
+        return foto;
       }
     } catch (e) {}
+    cache[chave] = '';
     return '';
   }
 
-  async function preencherCapasSeries() {
-    const cards = document.querySelectorAll('[data-id^="s"], .card, .item');
+  async function atualizarCardsSeries() {
+    // Pega todos os cards da grade atual
+    const cards = document.querySelectorAll('[data-id], .card, .item, article');
     for (const card of cards) {
-      if (card.dataset.capaPronta) continue;
+      if (card.dataset.posterChecado) continue;
 
-      const abaAtiva = document.querySelector('.active, [aria-selected="true"]');
-      const ehAbaSeries = (card.dataset.id && card.dataset.id.startsWith('s')) ||
-        (abaAtiva && abaAtiva.textContent.toLowerCase().includes('série'));
-      if (!ehAbaSeries) continue;
+      // Pega o texto do título da série abaixo do quadro roxo
+      const textos = Array.from(card.querySelectorAll('div, p, span, h3, h4'))
+        .map(el => el.textContent.trim())
+        .filter(t => t.length > 2); // Ignora as 2 letras iniciais ('DC', 'FK', 'TG')
 
-      const img = card.querySelector('img');
-      const tituloEl = card.querySelector('.title, .name, h3, h4, p, span');
-      const titulo = ((tituloEl && tituloEl.textContent) || (img && img.alt) || '').trim();
+      const titulo = textos[textos.length - 1] || '';
+      if (!titulo) continue;
 
-      if (!img || !titulo) continue;
+      // Só roda se o card ainda NÃO tem <img> (ou seja, está mostrando as iniciais roxas)
+      const imgExistente = card.querySelector('img');
+      if (imgExistente && imgExistente.src && imgExistente.complete && imgExistente.naturalWidth > 0) {
+        card.dataset.posterChecado = '1';
+        continue;
+      }
 
-      card.dataset.capaPronta = '1';
-      const capaReal = await pegarCapaOficial(titulo);
-      if (capaReal) {
-        img.src = capaReal;
+      card.dataset.posterChecado = '1';
+      const foto = await buscarPoster(titulo);
+      if (!foto) continue;
+
+      // Acha a caixa roxa das iniciais (o primeiro bloco filho com altura maior que 100px)
+      const caixaRoxa = Array.from(card.children).find(el => el.offsetHeight >= 100) || card.firstElementChild;
+      if (caixaRoxa) {
+        caixaRoxa.style.position = 'relative';
+        caixaRoxa.style.overflow = 'hidden';
+        caixaRoxa.innerHTML = `<img src="${foto}" alt="${titulo}" style="width:100%;height:100%;object-fit:cover;display:block;">`;
       }
     }
   }
 
-  const obs = new MutationObserver(function() {
-    clearTimeout(window._tCapa);
-    window._tCapa = setTimeout(preencherCapasSeries, 250);
+  const obs = new MutationObserver(() => {
+    clearTimeout(window._tNexaPoster);
+    window._tNexaPoster = setTimeout(atualizarCardsSeries, 300);
   });
   obs.observe(document.body, { childList: true, subtree: true });
+  setTimeout(atualizarCardsSeries, 600);
 })();
 </script></body></html>
