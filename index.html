@@ -292,42 +292,67 @@ if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))addEventList
 $('#cat').onclick=manager;
 (async()=>{if(!S.src)return;const c=J('ver',0)===3?await idbGet('raw'):null;if(c&&c.length)return ingest(c,1);
 if(S.src.k==='file')return say('Selecione o arquivo M3U novamente.');
-say('Recarregando sua lista...');try{ingest(S.src.k==='xt'?(await xtream(S.src)).map(x=>(x.pre=1,x)):parseM3U(await fx(S.src.u,S.src.x).then(r=>r.text())))}catch{say('Não foi possível recarregar. Entre novamente.')}})();
-  /* === CORREÇÃO DAS CAPAS DAS SÉRIES === */
-build = function(raw) {
-  const ov = J('gmap', {}), M = S.gm = Object.assign(guessGroups(raw), ov), items = [], ser = new Map();
-  for (const r of raw) {
-    if (r.pre) { if (M[r.g] !== 'hide') items.push(r); continue; }
-    let t0 = M[r.g] || 'live'; if (t0 === 'hide') continue;
-    if (!ov[r.g]) {
-      const k = kindOf(r.u);
-      if (k === 'live') t0 = 'live';
-      else if (k === 'movie' && t0 !== 'anime') t0 = 'movie';
-      else if (k === 'series' && t0 !== 'anime') t0 = 'series';
-    }
-    if (t0 === 'live' || t0 === 'movie') {
-      items.push({ id: h(r.u), n: r.n, u: r.u, l: r.l, g: r.g, t: t0, c: '' });
-      continue;
-    }
-    const an = t0 === 'anime', ei = epInfo(r.n);
-    if (!ei && an) {
-      items.push({ id: h(r.u), n: r.n, u: r.u, l: r.l, g: r.g, t: 'movie', c: 'anime' });
-      continue;
-    }
-    const e = ei || { nm: r.n, s: 1, e: 1 }, nm = clean(e.nm) || r.n, k = nrm(nm);
-    let x = ser.get(k);
-    if (!x) {
-      x = { id: 's' + h(k) + k.length, n: nm, l: '', g: r.g, t: 'series', c: an ? 'anime' : '', seasons: {} };
-      ser.set(k, x);
-      items.push(x);
-    }
-    if (!x.l && r.l && /^https?:\/\//i.test(r.l.trim())) x.l = r.l.trim();
-    const tg = /dublado/i.test(r.n) ? ' (Dublado)' : /legendado/i.test(r.n) ? ' (Legendado)' : '';
-    (x.seasons[e.s] || (x.seasons[e.s] = [])).push({ n: 'Ep. ' + e.e + tg, u: r.u, id: h(r.u), e: e.e });
+say('Recarregando sua lista...');try{ingest(S.src.k==='xt'?(await xtream(S.src)).map(x=>(x.pre=1,x)):parseM3U(await fx(S.src.u,S.src.x).then(r=>r.text())))}catch{say('Não foi possível recarregar. Entre 
+/* === BUSCA APENAS A FOTO OFICIAL DA SÉRIE (SEM ALTERAR LAYOUT) === */
+(function() {
+  const cachePosters = JSON.parse(localStorage.getItem('tms_posters_v2') || '{}');
+
+  function limparTitulo(nome) {
+    return (nome || '')
+      .replace(/\(dublado\)|\(legendado\)|\[.*?\]|\b(S\d+|T\d+|Temporada\s*\d+|4K|FHD|HD|SD)\b/gi, '')
+      .replace(/[:\-–|].*$/, '')
+      .trim();
   }
-  for (const x of items) if (x.seasons) for (const k in x.seasons) x.seasons[k].sort((a, b) => a.e - b.e);
-  return items;
-};
-if (S.raw && S.raw.length) rebuild();
+
+  async function pegarCapaOficial(titulo) {
+    const chave = limparTitulo(titulo).toLowerCase();
+    if (!chave || chave.length < 2) return '';
+    if (cachePosters[chave]) return cachePosters[chave];
+
+    try {
+      const res = await fetch(`https://tvmaze.com{encodeURIComponent(chave)}`);
+      if (res.ok) {
+        const dados = await res.json();
+        const foto = dados?.image?.medium || dados?.image?.original || '';
+        if (foto) {
+          cachePosters[chave] = foto;
+          localStorage.setItem('tms_posters_v2', JSON.stringify(cachePosters));
+          return foto;
+        }
+      }
+    } catch (e) {}
+    return '';
+  }
+
+  async function preencherCapasSeries() {
+    // Pega apenas os cards que são séries (id começando com 's' ou dentro da aba Séries)
+    const cards = document.querySelectorAll('[data-id^="s"], .card, .item');
+    for (const card of cards) {
+      if (card.dataset.capaPronta) continue;
+
+      const ehAbaSeries = card.dataset.id?.startsWith('s') ||
+        document.querySelector('.active, [aria-selected="true"]')?.textContent?.toLowerCase().includes('série');
+      if (!ehAbaSeries) continue;
+
+      const img = card.querySelector('img');
+      const tituloEl = card.querySelector('.title, .name, h3, h4, p, span');
+      const titulo = (tituloEl?.textContent || img?.alt || '').trim();
+
+      if (!img || !titulo) continue;
+
+      card.dataset.capaPronta = '1';
+      const capaReal = await pegarCapaOficial(titulo);
+      if (capaReal) {
+        img.src = capaReal;
+      }
+    }
+  }
+
+  const obs = new MutationObserver(() => {
+    clearTimeout(window._tCapa);
+    window._tCapa = setTimeout(preencherCapasSeries, 250);
+  });
+  obs.observe(document.body, { childList: true, subtree: true });
+})();
 
 </script></body></html>
