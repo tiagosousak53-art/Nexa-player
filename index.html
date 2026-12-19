@@ -294,9 +294,10 @@ $('#cat').onclick=manager;
 if(a==='file')return say('Selecione o arquivo novamente');
 say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.error(e)}};
 
-/* === TROCA AS INICIAIS ROXAS PELA FOTO OFICIAL DA SÉRIE (SEM ALTERAR LAYOUT) === */
+/* === BUSCA REAL DE PÔSTERES DAS SÉRIES (CORRIGIDO) === */
 (function() {
-  const cache = JSON.parse(localStorage.getItem('nexa_series_posters_v1') || '{}');
+  const CACHE_KEY = 'nexa_series_posters_v3';
+  const cache = JSON.parse(localStorage.getItem(CACHE_KEY) || '{}');
 
   function limparNome(nome) {
     return (nome || '')
@@ -308,46 +309,49 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
   async function buscarPoster(titulo) {
     const chave = limparNome(titulo).toLowerCase();
     if (!chave || chave.length < 2) return '';
-    if (cache[chave] !== undefined) return cache[chave];
+    if (cache[chave]) return cache[chave];
 
     try {
-      const apiBase = 'https://tvmaze.com';
-      const res = await fetch(apiBase + encodeURIComponent(chave));
+      const urlBusca = new URL('https://tvmaze.com');
+      urlBusca.searchParams.set('q', chave);
+      const res = await fetch(urlBusca.toString());
       if (res.ok) {
         const dados = await res.json();
         const foto = (dados && dados.image && (dados.image.medium || dados.image.original)) || '';
-        cache[chave] = foto;
-        localStorage.setItem('nexa_series_posters_v1', JSON.stringify(cache));
-        return foto;
+        if (foto) {
+          cache[chave] = foto;
+          localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
+          return foto;
+        }
       }
     } catch (e) {}
-    cache[chave] = '';
     return '';
   }
 
   async function atualizarCardsSeries() {
-    const cards = document.querySelectorAll('[data-id], .card, .item, article');
-    for (const card of cards) {
-      if (card.dataset.posterChecado) continue;
+    const todosCards = document.querySelectorAll('[data-id], .card, .item, .grid > div, [class*="grid"] > div');
+    for (const card of todosCards) {
+      if (card.dataset.posterOk) continue;
 
-      const textos = Array.from(card.querySelectorAll('div, p, span, h3, h4'))
+      const imgAtual = card.querySelector('img');
+      if (imgAtual && imgAtual.complete && imgAtual.naturalWidth > 0) {
+        card.dataset.posterOk = '1';
+        continue;
+      }
+
+      const textos = Array.from(card.querySelectorAll('*'))
+        .filter(el => el.children.length === 0)
         .map(el => el.textContent.trim())
         .filter(t => t.length > 2);
 
       const titulo = textos[textos.length - 1] || '';
       if (!titulo) continue;
 
-      const imgExistente = card.querySelector('img');
-      if (imgExistente && imgExistente.src && imgExistente.complete && imgExistente.naturalWidth > 0) {
-        card.dataset.posterChecado = '1';
-        continue;
-      }
-
-      card.dataset.posterChecado = '1';
+      card.dataset.posterOk = '1';
       const foto = await buscarPoster(titulo);
       if (!foto) continue;
 
-      const caixaRoxa = Array.from(card.children).find(el => el.offsetHeight >= 100) || card.firstElementChild;
+      const caixaRoxa = Array.from(card.children).find(el => el.offsetHeight >= 80) || card.firstElementChild;
       if (caixaRoxa) {
         caixaRoxa.style.position = 'relative';
         caixaRoxa.style.overflow = 'hidden';
@@ -361,6 +365,6 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
     window._tNexaPoster = setTimeout(atualizarCardsSeries, 300);
   });
   obs.observe(document.body, { childList: true, subtree: true });
-  setTimeout(atualizarCardsSeries, 600);
+  setTimeout(atualizarCardsSeries, 500);
 })();
 </script></body></html>
