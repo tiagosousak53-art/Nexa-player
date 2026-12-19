@@ -1,0 +1,256 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0B0D14"><title>NEXA Play</title><link rel="manifest" href="manifest.json">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.17/hls.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.min.js"></script>
+<style>
+:root{--bg:#0B0D14;--a:#3b82f6;--b:#a855f7;--g:linear-gradient(135deg,var(--a),var(--b));--gl:rgba(22,26,42,.62)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:#e8eaf3;font:14px system-ui,sans-serif;min-height:100vh}
+button,input,select{font:inherit;color:inherit}
+.hide{display:none!important}
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(circle at 20% 10%,#1d2a5c 0,transparent 45%),radial-gradient(circle at 85% 90%,#40206b 0,transparent 45%)}
+.glass{background:var(--gl);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.09);border-radius:20px;box-shadow:0 10px 40px rgba(0,0,0,.45)}
+.lbox{width:100%;max-width:420px;padding:24px}
+.logo{font-weight:800;font-size:26px;background:var(--g);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:1px}
+.mt{display:flex;gap:6px;margin:16px 0}.mt button{flex:1;padding:9px 4px;border:0;border-radius:10px;background:rgba(255,255,255,.06);cursor:pointer}.mt .on{background:var(--g)}
+.lbox input{width:100%;padding:12px;margin-bottom:10px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.35)}
+.btn{border:0;border-radius:12px;padding:11px 18px;background:rgba(255,255,255,.14);cursor:pointer;margin-right:8px;transition:transform .15s}
+.btn.p{background:var(--g);font-weight:700}.btn:hover,.btn:focus-visible{transform:scale(1.05);outline:2px solid #fff}
+#msg{margin-top:10px;color:#9fb0ff;min-height:18px;font-size:13px}
+header{position:sticky;top:0;z-index:20;padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-radius:0 0 18px 18px}
+#tabs{display:flex;gap:6px;overflow-x:auto;flex:1 1 100%;order:3;scrollbar-width:none}
+#tabs button{border:0;background:none;padding:8px 14px;border-radius:20px;cursor:pointer;white-space:nowrap;color:#aab}
+#tabs .on{background:var(--g);color:#fff;font-weight:700}
+#q{flex:1;min-width:120px;padding:10px 14px;border-radius:22px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.35)}
+#cfg,#cat{border:0;background:none;font-size:20px;cursor:pointer}.cl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.chip{border-radius:18px;padding:9px 14px;background:var(--gl);color:#e8eaf3;cursor:pointer;border:1px solid rgba(255,255,255,.1)}.chip:hover,.chip:focus-visible{background:var(--g);outline:0}.chip small{opacity:.6}.cin{width:100%;padding:11px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.35)}.gi{padding:9px 12px;border-radius:10px;background:rgba(255,255,255,.06);margin-bottom:6px;display:flex;gap:8px;justify-content:space-between;align-items:center}
+main{padding-bottom:40px}
+h2{font-size:17px;margin:20px 14px 10px}
+.rail{display:flex;gap:12px;overflow-x:auto;padding:4px 14px 10px;scroll-snap-type:x proximity;scrollbar-width:none}
+section{content-visibility:auto;contain-intrinsic-size:260px}
+.card{flex:0 0 auto;width:124px;scroll-snap-align:start;cursor:pointer;transition:transform .2s;outline:0}
+.card:hover,.card:focus-visible{transform:scale(1.07)}.card:focus-visible .pw{box-shadow:0 0 0 3px var(--b)}
+.pw{position:relative;aspect-ratio:2/3;border-radius:14px;overflow:hidden;background:linear-gradient(160deg,#1a2144,#2a1646);box-shadow:0 6px 16px rgba(0,0,0,.45)}
+.pw img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.pw b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:36px;opacity:.35}
+.pw i{position:absolute;left:0;bottom:0;height:4px;background:var(--g)}
+.card span{display:block;margin-top:6px;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.gh{display:flex;align-items:center;justify-content:space-between;padding-right:14px}.gh select{background:#151a2b;border:1px solid #333;border-radius:10px;padding:7px;max-width:50%}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:14px;padding:6px 14px}.grid .card{width:auto}
+.hero{position:relative;height:56vh;min-height:330px;overflow:hidden}
+.slide{position:absolute;inset:0;opacity:0;transition:opacity .8s}.slide.on{opacity:1}
+.bg{position:absolute;inset:0;background-size:cover;background-position:center top}
+.slide::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--bg) 4%,rgba(11,13,20,.55) 50%,rgba(11,13,20,.85))}
+.info{position:absolute;z-index:2;left:14px;right:14px;bottom:22px;max-width:560px}
+.info h1{font-size:28px;text-shadow:0 2px 12px #000;margin-bottom:8px}
+.tags em{font-style:normal;font-size:11px;padding:3px 8px;margin-right:6px;border-radius:6px;background:var(--g)}
+.syn{margin:10px 0 14px;color:#cdd;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#modal{position:fixed;inset:0;z-index:40;background:rgba(5,6,10,.7);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:12px}
+#modal.show{display:flex}.box{width:100%;max-width:720px;max-height:90vh;overflow:auto;padding:18px}
+.dh{display:flex;gap:14px;margin-bottom:12px}.dh .pw{width:110px;flex:none}
+.eps{margin-top:12px}.ep{padding:11px 12px;border-radius:10px;background:rgba(255,255,255,.06);margin-bottom:6px;cursor:pointer}.ep:hover,.ep:focus-visible{background:var(--g);outline:0}
+.box select{padding:8px;border-radius:10px;background:#151a2b;border:1px solid #333}
+#player{position:fixed;inset:0;z-index:60;background:#000;display:none}#player.show{display:block}
+#vid{width:100%;height:100%;background:#000}
+.ctl{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(#000a,transparent 25%,transparent 70%,#000c);transition:opacity .3s}
+.ctl.off{opacity:0;pointer-events:none}.ctl>div{display:flex;align-items:center;gap:10px;padding:14px}
+.ctl button{border:0;background:var(--gl);border-radius:50%;width:44px;height:44px;font-size:16px;cursor:pointer;backdrop-filter:blur(8px)}
+#seek{flex:1;accent-color:var(--b)}#pt{flex:1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#perr{position:absolute;top:70px;left:50%;transform:translateX(-50%);padding:14px;text-align:center;display:none;z-index:3;width:min(92%,420px)}#perr.show{display:block}
+#pep{position:absolute;right:0;top:0;bottom:0;width:min(320px,85%);padding:14px;overflow:auto;display:none;z-index:4;border-radius:20px 0 0 20px}#pep.show{display:block}
+@media(min-width:900px){.card{width:160px}.hero{height:64vh}.info h1{font-size:44px}#tabs{order:0;flex:0 1 auto}}
+@media(min-width:1600px){body{font-size:18px}.card{width:210px}}
+</style></head><body>
+<div id="login"><div class="glass lbox"><div class="logo">NEXA PLAY</div>
+<div class="mt"><button data-m="url" class="on">Link M3U</button><button data-m="file">Arquivo</button><button data-m="xt">Xtream</button></div>
+<div id="f-url"><input id="u1" placeholder="https://servidor/lista.m3u"></div>
+<div id="f-file" class="hide"><input id="u2" type="file" accept=".m3u,.m3u8,.txt"></div>
+<div id="f-xt" class="hide"><input id="x1" placeholder="Servidor (http://host:porta)"><input id="x2" placeholder="Usuário"><input id="x3" type="password" placeholder="Senha"></div>
+<input id="px" placeholder="Proxy CORS (opcional, prefixo da URL)">
+<button class="btn p" id="go">Entrar</button><div id="msg"></div></div></div>
+<div id="app" class="hide"><header class="glass"><div class="logo">NEXA</div><input id="q" placeholder="Buscar filmes, séries, canais..."><button id="cat" title="Organizar categorias">🗂</button><button id="cfg" title="Trocar lista">⚙</button>
+<nav id="tabs"><button data-t="home" class="on">Início</button><button data-t="live">TV ao Vivo</button><button data-t="movie">Filmes</button><button data-t="series">Séries</button><button data-t="anime">Animes</button><button data-t="fav">Favoritos</button></nav></header>
+<main id="main"></main></div>
+<div id="modal"><div class="glass box" id="box"></div></div>
+<div id="player"><video id="vid" playsinline></video>
+<div class="ctl" id="ctl"><div><button id="pc">✕</button><span id="pt"></span><button id="pe" title="Episódios">☰</button></div>
+<div style="justify-content:center;gap:24px"><button id="b10" style="width:56px;height:56px">⟲10</button><button id="pp" style="width:70px;height:70px;font-size:24px">⏸</button><button id="f10" style="width:56px;height:56px">10⟳</button></div>
+<div><span id="tc">0:00</span><input id="seek" type="range" min="0" max="1000" value="0"><button id="fs">⛶</button></div></div>
+<div id="perr" class="glass">Não foi possível reproduzir aqui. Abra em um player externo:<br><br><button class="btn p" data-x="vlc">VLC</button><button class="btn p" data-x="mx">MX Player</button><button class="btn" data-x="copy">Copiar link</button></div>
+<div id="pep" class="glass"></div></div>
+<script>
+const $=s=>document.querySelector(s),LS=localStorage;
+const J=(k,d)=>{try{const v=JSON.parse(LS[k]);return v==null?d:v}catch{return d}};
+const save=(k,v)=>{try{LS[k]=JSON.stringify(v);return true}catch{return false}};
+const S={items:[],map:new Map(),tab:'home',fav:J('fav',[]),hist:J('hist',{}),src:J('src',null),cur:null,more:null,mode:'url'};
+const P={cur:null,h:null,m:null,last:0,idle:0};
+const h=s=>{let x=5381;for(let i=0;i<s.length;i++)x=(x*33^s.charCodeAt(i))>>>0;return x.toString(36)};
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fx=(u,px)=>fetch(px?px+encodeURIComponent(u):u);
+const say=t=>$('#msg').textContent=t;
+/* ---------- Parser / classificação ---------- */
+function parseM3U(txt){const out=[];let m=null;
+for(const raw of txt.split(/\r?\n/)){const l=raw.trim();
+if(l.startsWith('#EXTINF')){const a=k=>(l.match(new RegExp(k+'="([^"]*)"','i'))||[])[1]||'';m={n:(l.slice(l.lastIndexOf(',')+1)||a('tvg-name')).trim(),l:a('tvg-logo'),g:a('group-title')||'Geral'}}
+else if(l&&l[0]!=='#'&&m){m.u=l;out.push(m);m=null}}
+return out}
+const nrm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const EPR=[/^(.*?)[\s._\-\[(]*S(\d{1,2})[\s._\-]*E(\d{1,4})/i,/^(.*?)[\s._\-\[(]*T(\d{1,2})[\s._\-]*E(\d{1,4})/i,/^(.*?)[\s._\-\[(]*\b(\d{1,2})x(\d{1,3})\b/i,/^(.*?)[\s._\-]*temporada\s*(\d{1,2}).{0,14}?epis[oó]dio\s*(\d{1,4})/i];
+const EPF=/^(.*?)[\s._\-]+(?:ep|epis[oó]dio|cap[ií]tulo|cap)\.?\s*(\d{1,4})\b/i;
+const clean=n=>n.replace(/[\[(][^\])]*[\])]/g,' ').replace(/\b(dublado|legendado|dual audio|dual|4k|uhd|fhd|hd|1080p|720p|480p)\b/gi,' ').replace(/\s{2,}/g,' ').replace(/[\s._\-:|]+$/,'').trim();
+const G_LIVE=/24h|24 horas|canais|canal\b|ao vivo|\blive\b|radio|tv aberta|abertos|esporte|sport|premiere|pay.?per.?view/,G_SER=/serie|novela|temporada|season|dorama|desenho/,G_MOV=/filme|movie|cine|vod|lancamento|document|stand.?up/;
+const epInfo=n=>{for(const r of EPR){const m=n.match(r);if(m&&m[1].trim().length>1)return{nm:m[1],s:+m[2],e:+m[3]}}const m=n.match(EPF);return m&&m[1].trim().length>1?{nm:m[1],s:1,e:+m[2]}:null};
+function guessGroups(raw){const V={};
+for(const r of raw){if(r.pre)continue;const p=nrm(r.u.split('?')[0]),v=V[r.g]||(V[r.g]={live:0,movie:0,series:0,n:0});v.n++;
+if(/\/series\//.test(p)||epInfo(r.n))v.series++;else if(/\/movie\//.test(p)||/\.(mp4|mkv|avi|mov|wmv|flv)$/.test(p))v.movie++;else v.live++}
+const M={};for(const g in V){const n=nrm(g),v=V[g],vt=v.series>v.n*.4?'series':v.movie>=v.live?'movie':'live';
+M[g]=G_LIVE.test(n)?'live':/anime/.test(n)?'anime':G_SER.test(n)&&G_MOV.test(n)?vt:G_SER.test(n)?'series':G_MOV.test(n)?'movie':vt}
+return M}
+function build(raw){const M=S.gm=Object.assign(guessGroups(raw),J('gmap',{})),items=[],ser={};
+for(const r of raw){
+if(r.pre){if(M[r.g]!=='hide')items.push(r);continue}
+const t0=M[r.g]||'live';if(t0==='hide')continue;
+if(t0==='live'||t0==='movie'){items.push({id:h(r.u),n:r.n,u:r.u,l:r.l,g:r.g,t:t0,c:''});continue}
+const an=t0==='anime',ei=epInfo(r.n);
+if(!ei&&an){items.push({id:h(r.u),n:r.n,u:r.u,l:r.l,g:r.g,t:'movie',c:'anime'});continue}
+const e=ei||{nm:r.n,s:1,e:1},nm=clean(e.nm)||r.n,k=h(nrm(nm));let x=ser[k];
+if(!x){x=ser[k]={id:'s'+k,n:nm,l:'',g:r.g,t:'series',c:an?'anime':'',seasons:{}};items.push(x)}
+if(!x.l&&r.l)x.l=r.l;
+const tg=/dublado/i.test(r.n)?' (Dublado)':/legendado/i.test(r.n)?' (Legendado)':'';
+(x.seasons[e.s]||(x.seasons[e.s]=[])).push({n:'Ep. '+e.e+tg,u:r.u,id:h(r.u),e:e.e})}
+for(const x of items)if(x.seasons)for(const k in x.seasons)x.seasons[k].sort((a,b)=>a.e-b.e);
+const cnt={};for(const i of items)if(i.l)cnt[i.l]=(cnt[i.l]||0)+1;
+for(const i of items)if(i.l&&cnt[i.l]>12)i.l='';
+return items}
+function rebuild(){S.items=build(S.raw);S.map=new Map(S.items.map(i=>[i.id,i]));route()}
+const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('nexa',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>ok(r.result);r.onerror=no});
+const idbSet=async(k,v)=>{try{const d=await idb();await new Promise((ok,no)=>{const t=d.transaction('k','readwrite');t.objectStore('k').put(v,k);t.oncomplete=ok;t.onerror=no})}catch{}};
+const idbGet=async k=>{try{const d=await idb();return await new Promise((ok,no)=>{const r=d.transaction('k').objectStore('k').get(k);r.onsuccess=()=>ok(r.result);r.onerror=no})}catch{return null}};
+function manager(){if(!S.raw)return;const ov=J('gmap',{}),cnt={};for(const r of S.raw)if(!r.pre)cnt[r.g]=(cnt[r.g]||0)+1;
+const gs=Object.keys(cnt).sort((a,b)=>a.localeCompare(b));
+$('#modal').classList.add('show');
+$('#box').innerHTML=`<h2 style="margin:0 0 8px">Organizar categorias</h2><p style="color:#aab;margin-bottom:10px">O app já tentou adivinhar. Corrija o que estiver no lugar errado e toque em Aplicar.</p><input class="cin" id="gf" placeholder="Filtrar categoria..."><div id="gl2" style="margin:10px 0"></div><button class="btn p" id="gok">Aplicar</button><button class="btn" data-a="close">Fechar</button>`;
+const O=[['live','Ao vivo'],['movie','Filmes'],['series','Séries'],['anime','Animes'],['hide','Ocultar']];
+const draw=()=>{const f=nrm($('#gf').value);$('#gl2').innerHTML=gs.filter(g=>nrm(g).includes(f)).slice(0,300).map(g=>`<div class="gi"><span style="overflow:hidden;text-overflow:ellipsis">${esc(g)} <small>(${cnt[g]})</small></span><select data-g="${esc(g)}">${O.map(([v,l])=>`<option value="${v}"${(ov[g]||S.gm[g])===v?' selected':''}>${l}</option>`).join('')}</select></div>`).join('')};
+draw();$('#gf').oninput=draw;
+$('#gl2').onchange=e=>{const g=e.target.dataset.g;if(g!=null)ov[g]=e.target.value};
+$('#gok').onclick=()=>{save('gmap',ov);$('#modal').classList.remove('show');rebuild()}}
+function cats(list,title){const C={};for(const i of list)C[i.g]=(C[i.g]||0)+1;const gs=Object.keys(C).sort((a,b)=>a.localeCompare(b));
+$('#main').innerHTML=`<div class="gh"><h2>${title} <small style="color:#889">${list.length.toLocaleString('pt-BR')}</small></h2></div><div style="padding:0 14px"><input class="cin" id="cf" placeholder="Filtrar categoria..."><div class="cl" id="cl"></div></div>`;
+const draw=()=>{const f=nrm($('#cf').value),a=gs.filter(g=>nrm(g).includes(f));$('#cl').innerHTML=`<button class="chip" data-c="*">Todos (${list.length.toLocaleString('pt-BR')})</button>`+a.slice(0,500).map(g=>`<button class="chip" data-c="${esc(g)}">${esc(g)} <small>${C[g]}</small></button>`).join('')+(a.length>500?'<p style="width:100%;color:#889">Use o filtro para ver as demais.</p>':'')};
+draw();$('#cf').oninput=draw;S.more=null;
+$('#cl').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const g=b.dataset.c;grid(g==='*'?list:list.filter(i=>i.g===g),g==='*'?title:g,()=>cats(list,title))}}
+async function xtream(c){const b=c.s.replace(/\/+$/,''),api=a=>fx(`${b}/player_api.php?username=${c.u}&password=${c.p}&action=${a}`,c.x).then(r=>r.json());
+const [lc,vc,sc,l,v,s]=await Promise.all(['get_live_categories','get_vod_categories','get_series_categories','get_live_streams','get_vod_streams','get_series'].map(api));
+const nm=a=>Object.fromEntries((Array.isArray(a)?a:[]).map(x=>[x.category_id,x.category_name])),L=nm(lc),V=nm(vc),Sn=nm(sc),it=[];
+for(const x of l||[])it.push({id:'l'+x.stream_id,n:x.name,l:x.stream_icon,g:L[x.category_id]||'Canais',t:'live',u:`${b}/live/${c.u}/${c.p}/${x.stream_id}.m3u8`});
+for(const x of v||[]){const g=V[x.category_id]||'Filmes';it.push({id:'m'+x.stream_id,n:x.name,l:x.stream_icon,g,t:'movie',c:/anime/i.test(g)?'anime':'',u:`${b}/movie/${c.u}/${c.p}/${x.stream_id}.${x.container_extension||'mp4'}`})}
+for(const x of s||[]){const g=Sn[x.category_id]||'Séries';it.push({id:'s'+x.series_id,n:x.name,l:x.cover,g,t:'series',c:/anime/i.test(g)?'anime':'',x:x.series_id})}
+return it}
+async function loadEps(it){if(it.seasons||!it.x)return;const c=S.src,b=c.s.replace(/\/+$/,'');
+const d=await fx(`${b}/player_api.php?username=${c.u}&password=${c.p}&action=get_series_info&series_id=${it.x}`,c.x).then(r=>r.json());
+it.seasons={};for(const [k,a] of Object.entries(d.episodes||{}))it.seasons[k]=a.map(e=>({n:'Ep. '+e.episode_num+' · '+(e.title||''),id:'e'+e.id,u:`${b}/series/${c.u}/${c.p}/${e.id}.${e.container_extension||'mp4'}`}));
+if(d.info){if(!it.l)it.l=d.info.cover;it.d=d.info.plot}}
+/* ---------- Login ---------- */
+document.querySelectorAll('.mt button').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;document.querySelectorAll('.mt button').forEach(x=>x.classList.toggle('on',x===b));for(const k of['url','file','xt'])$('#f-'+k).classList.toggle('hide',k!==S.mode)});
+$('#go').onclick=async()=>{const px=$('#px').value.trim();say('Carregando lista...');
+try{let raw,src;
+if(S.mode==='url'){const u=$('#u1').value.trim();if(!u)return say('Informe o link.');raw=parseM3U(await fx(u,px).then(r=>r.text()));src={k:'url',u,x:px}}
+else if(S.mode==='file'){const f=$('#u2').files[0];if(!f)return say('Escolha um arquivo.');raw=parseM3U(await f.text());src={k:'file'}}
+else{src={k:'xt',s:$('#x1').value.trim(),u:$('#x2').value.trim(),p:$('#x3').value.trim(),x:px};if(!src.s||!src.u)return say('Preencha servidor e usuário.');S.src=src;raw=(await xtream(src)).map(x=>(x.pre=1,x))}
+if(!raw.length)return say('Nenhum item encontrado.');S.src=src;save('src',src);LS.removeItem('gmap');LS.removeItem('seen');ingest(raw)}catch(e){say('Falha ao carregar (CORS, link ou rede). Tente um proxy CORS.')}};
+function ingest(raw,cached){S.raw=raw;LS.removeItem('items');if(!cached){idbSet('raw',raw);save('ver',3)}
+$('#login').classList.add('hide');$('#app').classList.remove('hide');rebuild();
+if(!cached&&!LS.seen&&raw.some(r=>!r.pre)){LS.seen=1;manager()}}
+$('#cfg').onclick=()=>{if(confirm('Trocar de lista? Favoritos e histórico serão mantidos.')){LS.removeItem('src');LS.removeItem('gmap');LS.removeItem('seen');location.reload()}};
+/* ---------- Render ---------- */
+const prog=it=>{const p=S.hist[it.id];return p&&p.d?Math.min(100,p.t/p.d*100):0};
+const card=it=>{const pc=prog(it);return `<div class="card" tabindex="0" data-id="${esc(it.id)}"><div class="pw">${it.l?`<img loading="lazy" src="${esc(it.l)}" onerror="this.remove()">`:''}<b>${esc((it.n||'?')[0])}</b>${pc?`<i style="width:${pc}%"></i>`:''}</div><span>${esc(it.n)}</span></div>`};
+const rail=(t,a)=>a.length?`<section><h2>${t}</h2><div class="rail">${a.slice(0,40).map(card).join('')}</div></section>`:'';
+const tags=it=>{const n=(it.n||'')+it.g,a=[it.t==='series'?'SÉRIE':it.t==='live'?'AO VIVO':'FILME',/4k|uhd/i.test(n)?'4K':'FHD'];if(/dublado|dub\b/i.test(n))a.push('Dublado');else if(/leg/i.test(n))a.push('Legendado');return a.map(x=>`<em>${x}</em>`).join('')};
+const favBtn=it=>(S.fav.includes(it.id)?'✓':'+')+' Minha Lista';
+function hero(a){return a.length?`<div class="hero">${a.map((it,i)=>`<div class="slide${i?'':' on'}" data-id="${esc(it.id)}"><div class="bg" style="background-image:url('${esc(it.l)}')"></div><div class="info"><h1>${esc(it.n)}</h1><p class="tags">${tags(it)}</p><p class="syn">${esc(it.d||'Disponível agora na sua lista. Toque em assistir para começar.')}</p><button class="btn p" data-a="play">▶ Assistir Agora</button><button class="btn" data-a="fav">${favBtn(it)}</button></div></div>`).join('')}</div>`:''}
+function fill(){let n=0;while(S.more&&document.body.scrollHeight<innerHeight*1.6&&n++<30&&S.more()!==false);}
+function home(){const A=S.items,mv=A.filter(i=>i.t!=='live');
+const cont=Object.entries(S.hist).filter(([k,v])=>v.ts&&S.map.has(k)).sort((a,b)=>b[1].ts-a[1].ts).map(([k])=>S.map.get(k));
+const hot=mv.length?[...mv.slice((new Date().getDate()*37)%mv.length),...mv]:[];
+$('#main').innerHTML=hero(mv.filter(i=>i.l).slice(0,6))+rail('Continuar Assistindo',cont)+rail('Em Alta Hoje',hot)+rail('Lançamentos',mv.slice(-40).reverse())+rail('Canais Populares',A.filter(i=>i.t==='live'))+'<div id="gen"></div>';
+const G=new Map();for(const i of A){if(!G.has(i.g))G.set(i.g,[]);G.get(i.g).push(i)}
+const gs=[...G.entries()].sort((a,b)=>b[1].length-a[1].length);let k=0;
+S.more=()=>{if(k>=gs.length)return false;$('#gen').insertAdjacentHTML('beforeend',gs.slice(k,k+4).map(([g,a])=>rail(esc(g),a)).join(''));k+=4};fill()}
+let GL=[],GN=0;
+function grid(list,title,back){const gs=[...new Set(list.map(i=>i.g))].sort();
+$('#main').innerHTML=`<div class="gh"><h2>${back?'<button class="btn" id="bk">‹ Voltar</button> ':''}${title}</h2><select id="gs"><option value="">Todas as categorias</option>${gs.map(g=>`<option>${esc(g)}</option>`).join('')}</select></div><div class="grid" id="gr"></div>`;
+const more=()=>{if(GN>=GL.length)return false;$('#gr').insertAdjacentHTML('beforeend',GL.slice(GN,GN+60).map(card).join(''));GN+=60};
+const set=f=>{GL=f?list.filter(i=>i.g===f):list;GN=0;$('#gr').innerHTML='';S.more=more;fill()};
+$('#gs').onchange=e=>set(e.target.value);set('');if(back)$('#bk').onclick=back;if(!list.length)$('#gr').innerHTML='<p style="padding:14px;color:#889">Nada por aqui ainda.</p>'}
+function route(){const t=S.tab,A=S.items;scrollTo(0,0);S.more=null;
+if(t==='home')return home();
+const f={live:i=>i.t==='live',movie:i=>i.t==='movie'&&i.c!=='anime',series:i=>i.t==='series'&&i.c!=='anime',anime:i=>i.c==='anime',fav:i=>S.fav.includes(i.id)}[t];
+(t==='fav'?grid:cats)(A.filter(f),{live:'TV ao Vivo',movie:'Filmes',series:'Séries',anime:'Animes',fav:'Favoritos'}[t])}
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.tab=b.dataset.t;$('#q').value='';document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));route()};
+let qt;$('#q').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{const q=e.target.value.trim().toLowerCase();q.length>1?grid(S.items.filter(i=>(i.n+' '+i.g).toLowerCase().includes(q)),'Resultados'):route()},220)};
+addEventListener('scroll',()=>{if(S.more&&innerHeight+scrollY>document.body.scrollHeight-700)S.more()});
+setInterval(()=>{const s=document.querySelectorAll('.slide');if(s.length<2)return;let i=[...s].findIndex(x=>x.classList.contains('on'));s[i].classList.remove('on');s[(i+1)%s.length].classList.add('on')},6000);
+function toggleFav(it){const i=S.fav.indexOf(it.id);i<0?S.fav.push(it.id):S.fav.splice(i,1);save('fav',S.fav)}
+/* ---------- Detalhe / eventos ---------- */
+const sKeys=it=>Object.keys(it.seasons||{}).sort((a,b)=>a-b);
+async function detail(it){S.cur=it;const m=$('#modal');m.classList.add('show');$('#box').innerHTML='<p>Carregando...</p>';
+if(it.t==='series'){try{await loadEps(it)}catch{}}
+drawDetail(it,sKeys(it)[0])}
+function drawDetail(it,sn){const ks=sKeys(it);
+$('#box').innerHTML=`<div class="dh"><div class="pw">${it.l?`<img src="${esc(it.l)}" onerror="this.remove()">`:''}</div><div><h2 style="margin:0 0 8px">${esc(it.n)}</h2><p class="tags">${tags(it)}</p><p class="syn" style="-webkit-line-clamp:5">${esc(it.d||it.g)}</p></div></div>
+<button class="btn p" data-a="play">▶ ${prog(it)?'Continuar':'Assistir'}</button><button class="btn" data-a="fav">${favBtn(it)}</button><button class="btn" data-a="close">Fechar</button>
+${it.t==='series'?(ks.length?`<div class="eps"><select id="ss">${ks.map(k=>`<option value="${k}"${k==sn?' selected':''}>Temporada ${k}</option>`).join('')}</select>${it.seasons[sn].map((e,i)=>`<div class="ep" tabindex="0" data-s="${sn}" data-i="${i}">${esc(e.n)}${prog({id:e.id})?' ✓':''}</div>`).join('')}</div>`:'<p>Episódios indisponíveis.</p>'):''}`;
+const ss=$('#ss');if(ss)ss.onchange=()=>drawDetail(it,ss.value)}
+document.addEventListener('click',e=>{
+const x=e.target.closest('[data-x]');if(x)return ext(x.dataset.x);
+const ep=e.target.closest('.ep');if(ep)return play(S.cur,ep.dataset.s,+ep.dataset.i);
+const a=e.target.closest('[data-a]');
+if(a){const sl=a.closest('.slide'),it=sl?S.map.get(sl.dataset.id):S.cur;
+if(a.dataset.a==='close')return $('#modal').classList.remove('show');
+if(a.dataset.a==='fav'){toggleFav(it);a.textContent=favBtn(it);return}
+if(a.dataset.a==='play'){if(sl)return detail(it);if(it.t!=='series')return play(it);const hs=S.hist[it.id],ks=sKeys(it);return ks.length&&play(it,hs&&hs.s!=null?hs.s:ks[0],hs&&hs.i||0)}}
+const c=e.target.closest('.card');if(c)return detail(S.map.get(c.dataset.id));
+if(e.target.id==='modal')$('#modal').classList.remove('show')});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.card,.ep'))e.target.click()});
+/* ---------- Player ---------- */
+const V=$('#vid');
+function play(it,s,i){let u,id,title,q=null;
+if(it.t==='series'){const eps=(it.seasons||{})[s];if(!eps||!eps[i])return;const e=eps[i];u=e.u;id=e.id;title=it.n+' — '+e.n;q={s,i}}
+else{u=it.u;id=it.id;title=it.n}
+P.cur={it,id,u,q,title};start()}
+function stop(){if(P.h){P.h.destroy();P.h=null}if(P.m){try{P.m.destroy()}catch{}P.m=null}V.removeAttribute('src');V.load()}
+function fail(){$('#perr').classList.add('show')}
+function start(){const {u,id,title,it}=P.cur;stop();$('#player').classList.add('show');$('#pt').textContent=title;$('#perr').classList.remove('show');$('#pep').classList.remove('show');
+$('#pe').style.display=P.cur.q?'':'none';
+const lu=u.toLowerCase(),path=lu.split('?')[0],res=(S.hist[id]||{}).t||0;
+V.addEventListener('canplay',()=>{if(res>5&&it.t!=='live'&&!V._r){V.currentTime=Math.max(0,res-2)}V._r=1;V.play().catch(()=>{})},{once:true});V._r=0;
+try{if(lu.includes('m3u8')&&window.Hls&&Hls.isSupported()){P.h=new Hls({maxBufferLength:30});P.h.loadSource(u);P.h.attachMedia(V);P.h.on(Hls.Events.ERROR,(_,d)=>d.fatal&&fail())}
+else if(window.mpegts&&mpegts.isSupported()&&(/\.ts$/.test(path)||(it.t==='live'&&!/\.(m3u8|mp4)$/.test(path)))){P.m=mpegts.createPlayer({type:'mpegts',isLive:true,url:u});P.m.attachMediaElement(V);P.m.load();P.m.on(mpegts.Events.ERROR,fail)}
+else V.src=u}catch{fail()}
+V.onerror=fail;V.play().catch(()=>{});showUI()}
+function ext(k){const u=P.cur.u;if(k==='copy'){navigator.clipboard&&navigator.clipboard.writeText(u);return}
+if(/android/i.test(navigator.userAgent)){location.href=`intent:${u}#Intent;action=android.intent.action.VIEW;type=video/*;package=${k==='mx'?'com.mxtech.videoplayer.ad':'org.videolan.vlc'};end`}
+else location.href='vlc-x-callback://x-callback-url/stream?url='+encodeURIComponent(u)}
+const fmt=t=>{t=Math.floor(t||0);const m=Math.floor(t/60);return (m>59?Math.floor(m/60)+':'+String(m%60).padStart(2,'0'):m)+':'+String(t%60).padStart(2,'0')};
+function showUI(){$('#ctl').classList.remove('off');clearTimeout(P.idle);P.idle=setTimeout(()=>!V.paused&&$('#ctl').classList.add('off'),3200)}
+$('#player').addEventListener('pointermove',showUI);
+V.onclick=()=>{$('#ctl').classList.contains('off')?showUI():$('#ctl').classList.add('off')};
+$('#pp').onclick=()=>V.paused?V.play():V.pause();
+V.onplay=()=>$('#pp').textContent='⏸';V.onpause=()=>{$('#pp').textContent='▶';showUI()};
+$('#b10').onclick=()=>V.currentTime=Math.max(0,V.currentTime-10);
+$('#f10').onclick=()=>V.currentTime+=10;
+$('#seek').oninput=e=>{if(isFinite(V.duration))V.currentTime=V.duration*e.target.value/1000};
+$('#fs').onclick=()=>{const p=$('#player');if(document.fullscreenElement||document.webkitFullscreenElement)(document.exitFullscreen||document.webkitExitFullscreen).call(document);else if(p.requestFullscreen)p.requestFullscreen();else if(p.webkitRequestFullscreen)p.webkitRequestFullscreen();else if(V.webkitEnterFullscreen)V.webkitEnterFullscreen()};
+$('#pc').onclick=()=>{saveProg(true);stop();$('#player').classList.remove('show');if(document.fullscreenElement)document.exitFullscreen();if(S.tab==='home'&&!$('#q').value)home()};
+$('#pe').onclick=()=>{const {it,q}=P.cur,l=it.seasons[q.s];$('#pep').innerHTML=`<b>Temporada ${q.s}</b><br><br>`+l.map((e,i)=>`<div class="ep" data-s="${q.s}" data-i="${i}">${esc(e.n)}</div>`).join('');$('#pep').classList.toggle('show')};
+$('#pep').addEventListener('click',()=>$('#pep').classList.remove('show'));
+function saveProg(force){if(!P.cur||!isFinite(V.duration)||P.cur.it.t==='live')return;const n=Date.now();if(!force&&n-P.last<5000)return;P.last=n;
+const r={t:V.currentTime,d:V.duration,ts:n};S.hist[P.cur.id]=r;if(P.cur.q)S.hist[P.cur.it.id]={...r,s:P.cur.q.s,i:P.cur.q.i};save('hist',S.hist)}
+V.ontimeupdate=()=>{$('#tc').textContent=fmt(V.currentTime)+(isFinite(V.duration)?' / '+fmt(V.duration):'');if(isFinite(V.duration))$('#seek').value=V.currentTime/V.duration*1000;saveProg()};
+V.onended=()=>{saveProg(true);const {it,q}=P.cur;if(q){const l=it.seasons[q.s];if(l[q.i+1])return play(it,q.s,q.i+1);const ks=sKeys(it),nx=ks[ks.indexOf(String(q.s))+1];if(nx)return play(it,nx,0)}};
+/* ---------- Boot ---------- */
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+$('#cat').onclick=manager;
+(async()=>{if(!S.src)return;const c=J('ver',0)===3?await idbGet('raw'):null;if(c&&c.length)return ingest(c,1);
+if(S.src.k==='file')return say('Selecione o arquivo M3U novamente.');
+say('Recarregando sua lista...');try{ingest(S.src.k==='xt'?(await xtream(S.src)).map(x=>(x.pre=1,x)):parseM3U(await fx(S.src.u,S.src.x).then(r=>r.text())))}catch{say('Não foi possível recarregar. Entre novamente.')}})();
+</script></body></html>
