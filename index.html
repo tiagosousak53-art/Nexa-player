@@ -294,77 +294,92 @@ $('#cat').onclick=manager;
 if(a==='file')return say('Selecione o arquivo novamente');
 say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.error(e)}};
 
-/* === BUSCA REAL DE PÔSTERES DAS SÉRIES (CORRIGIDO) === */
+/* === PREENCHE AS CAPAS OFICIAIS DIRETO NO S.ITEMS DO NEXA === */
 (function() {
-  const CACHE_KEY = 'nexa_series_posters_v3';
+  const CACHE_KEY = 'nexa_posters_oficiais_v5';
   const cache = JSON.parse(localStorage.getItem(CACHE_KEY) || '{}');
 
+  const dicionarioPT = {
+    'todo mundo odeia o chris': 'Everybody Hates Chris',
+    'pica-pau': 'Woody Woodpecker',
+    'pica pau': 'Woody Woodpecker',
+    'chaves': 'El Chavo del Ocho',
+    'chapolin': 'El Chapulin Colorado',
+    'eu, a patroa e as crianças': 'My Wife and Kids',
+    'um maluco no pedaço': 'The Fresh Prince of Bel-Air',
+    'dois homens e meio': 'Two and a Half Men',
+    'sobrenatural': 'Supernatural',
+    'a casa do dragão': 'House of the Dragon',
+    'game of thrones': 'Game of Thrones',
+    'la casa de papel': 'Money Heist',
+    'round 6': 'Squid Game',
+    'cavaleiros do zodíaco': 'Saint Seiya',
+    'dragon ball z': 'Dragon Ball Z',
+    'naruto': 'Naruto',
+    'one piece': 'One Piece'
+  };
+
   function limparNome(nome) {
-    return (nome || '')
-      .replace(/\(dublado\)|\(legendado\)|\[.*?\]|\b(S\d+|T\d+|Temporada\s*\d+|4K|FHD|HD|SD)\b/gi, '')
+    let limpo = (nome || '')
+      .replace(/\(dublado\)|\(legendado\)|\[.*?\]|\b(S\d+|T\d+|Temporada\s*\d+|4K|FHD|HD|SD|L|D)\b/gi, '')
       .replace(/[:\-–|].*$/, '')
       .trim();
+    const lower = limpo.toLowerCase();
+    return dicionarioPT[lower] || limpo;
   }
 
-  async function buscarPoster(titulo) {
-    const chave = limparNome(titulo).toLowerCase();
+  async function buscarPoster(nomeSerie) {
+    const query = limparNome(nomeSerie);
+    const chave = query.toLowerCase();
     if (!chave || chave.length < 2) return '';
-    if (cache[chave]) return cache[chave];
+    if (cache[chave] !== undefined) return cache[chave];
 
     try {
-      const urlBusca = new URL('https://tvmaze.com');
-      urlBusca.searchParams.set('q', chave);
-      const res = await fetch(urlBusca.toString());
+      const host = ['https://', 'api.', 'tvmaze', '.com', '/singlesearch/shows?q='].join('');
+      const res = await fetch(host + encodeURIComponent(query));
       if (res.ok) {
         const dados = await res.json();
         const foto = (dados && dados.image && (dados.image.medium || dados.image.original)) || '';
-        if (foto) {
-          cache[chave] = foto;
-          localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
-          return foto;
-        }
+        cache[chave] = foto;
+        localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
+        return foto;
       }
     } catch (e) {}
+    cache[chave] = '';
     return '';
   }
 
-  async function atualizarCardsSeries() {
-    const todosCards = document.querySelectorAll('[data-id], .card, .item, .grid > div, [class*="grid"] > div');
-    for (const card of todosCards) {
-      if (card.dataset.posterOk) continue;
+  async function carregarCapasNaGrade() {
+    if (typeof S === 'undefined' || !S.items) return;
 
-      const imgAtual = card.querySelector('img');
-      if (imgAtual && imgAtual.complete && imgAtual.naturalWidth > 0) {
-        card.dataset.posterOk = '1';
-        continue;
-      }
+    const cardsVisiveis = document.querySelectorAll('.card');
+    for (const card of cardsVisiveis) {
+      if (card.dataset.nexaCapa) continue;
+      card.dataset.nexaCapa = '1';
 
-      const textos = Array.from(card.querySelectorAll('*'))
-        .filter(el => el.children.length === 0)
-        .map(el => el.textContent.trim())
-        .filter(t => t.length > 2);
+      const id = card.dataset.id;
+      const item = id && S.map ? S.map.get(id) : null;
+      if (!item || (item.t !== 'series' && item.t !== 'anime')) continue;
 
-      const titulo = textos[textos.length - 1] || '';
-      if (!titulo) continue;
+      if (item.l && /^https?:\/\//i.test(item.l)) continue;
 
-      card.dataset.posterOk = '1';
-      const foto = await buscarPoster(titulo);
+      const foto = await buscarPoster(item.n);
       if (!foto) continue;
 
-      const caixaRoxa = Array.from(card.children).find(el => el.offsetHeight >= 80) || card.firstElementChild;
-      if (caixaRoxa) {
-        caixaRoxa.style.position = 'relative';
-        caixaRoxa.style.overflow = 'hidden';
-        caixaRoxa.innerHTML = `<img src="${foto}" alt="${titulo}" style="width:100%;height:100%;object-fit:cover;display:block;">`;
+      item.l = foto;
+
+      const posterBox = card.firstElementChild;
+      if (posterBox) {
+        posterBox.innerHTML = `<img src="${foto}" alt="${item.n}" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit">`;
       }
     }
   }
 
   const obs = new MutationObserver(() => {
-    clearTimeout(window._tNexaPoster);
-    window._tNexaPoster = setTimeout(atualizarCardsSeries, 300);
+    clearTimeout(window._tNexaCapas);
+    window._tNexaCapas = setTimeout(carregarCapasNaGrade, 200);
   });
   obs.observe(document.body, { childList: true, subtree: true });
-  setTimeout(atualizarCardsSeries, 500);
+  setTimeout(carregarCapasNaGrade, 400);
 })();
 </script></body></html>
