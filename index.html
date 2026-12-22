@@ -782,6 +782,19 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
     }
   }
 })();
+/* === TELA CHEIA NO IPHONE (INJETADO NO FINAL SEM MEXER NO TOPO) === */
+(function() {
+  const addMeta = (name, content) => {
+    if (!document.querySelector(`meta[name="${name}"]`)) {
+      const m = document.createElement('meta');
+      m.name = name;
+      m.content = content;
+      document.head.appendChild(m);
+    }
+  };
+  addMeta('apple-mobile-web-app-capable', 'yes');
+  addMeta('apple-mobile-web-app-status-bar-style', 'black-translucent');
+})();
 
 </script></body></html>
 
