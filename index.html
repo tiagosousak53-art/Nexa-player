@@ -724,12 +724,13 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
     };
   }
 })();
-/* === PACOTE UNIFICADO FINAL: APP HIBRIDO (EXOPLAYER) + SITE (CLOUDFLARE) + IPHONE === */
+/* === PACOTE UNIFICADO FINAL: APP ANDROID (EXOPLAYER) + SITE IPHONE (CLOUDFLARE) === */
 (function() {
-  const ehApp = !!(window.NexaAndroid || window.AndroidPlayer || window.Capacitor || /wv\)|; wv\)/i.test(navigator.userAgent));
+  const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const ehApp = !isIOS && (!!(window.NexaAndroid || window.AndroidPlayer || window.Capacitor) || /Android/i.test(navigator.userAgent));
 
-  // 1. REFORCO DO PLAYER INTERNO NO APLICATIVO HIBRIDO (EXOPLAYER)
-  if (ehApp && typeof play === 'function') {
+  // 1. REFORCO DO PLAYER INTERNO NO APP ANDROID (IMPEDE O ONPAGEFINISHED DE QUEBRAR A URL)
+  if (typeof play === 'function') {
     const playAtual = play;
     play = function(it, s, i) {
       let u = it && it.u ? it.u : '', title = it && it.n ? it.n : 'NEXA', poster = it && it.l ? it.l : '';
@@ -749,9 +750,10 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
       }
       return playAtual.apply(this, arguments);
     };
+    play._nexaHook = true;
   }
 
-  // 2. TUNEL CLOUDFLARE APENAS NO SITE (NUNCA NO APK)
+  // 2. TUNEL CLOUDFLARE APENAS NO IPHONE / SAFARI (ONDE RODA PLUTO TV)
   if (!ehApp) {
     const CF_PROXY = ['https://', 'nexaplayer.', 'tiagosousak53.', 'workers.dev/?url='].join('');
 
@@ -777,24 +779,26 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
   }
 
   // 3. TELA CHEIA REAL NO IPHONE + ABAIXAR BARRA DE BUSCA E BOTOES (X / VLC)
-  const addMeta = (name, content) => {
-    if (!document.querySelector(`meta[name="${name}"]`)) {
-      const m = document.createElement('meta');
-      m.name = name;
-      m.content = content;
-      document.head.appendChild(m);
-    }
-  };
-  addMeta('apple-mobile-web-app-capable', 'yes');
-  addMeta('apple-mobile-web-app-status-bar-style', 'black-translucent');
+  if (isIOS) {
+    const addMeta = (name, content) => {
+      if (!document.querySelector(`meta[name="${name}"]`)) {
+        const m = document.createElement('meta');
+        m.name = name;
+        m.content = content;
+        document.head.appendChild(m);
+      }
+    };
+    addMeta('apple-mobile-web-app-capable', 'yes');
+    addMeta('apple-mobile-web-app-status-bar-style', 'black-translucent');
 
-  const s = document.createElement('style');
-  s.textContent = `
-    header, #ctl > div:first-child { padding-top: max(54px, calc(env(safe-area-inset-top) + 14px)) !important; }
-    #player.nx-rot #ctl > div:first-child { padding-top: max(22px, env(safe-area-inset-left)) !important; }
-    #player.nx-rot { position:fixed!important; top:50%!important; left:50%!important; width:100vh!important; height:100vw!important; transform:translate(-50%,-50%) rotate(90deg)!important; z-index:9999!important; }
-  `;
-  document.head.appendChild(s);
+    const s = document.createElement('style');
+    s.textContent = `
+      header, #ctl > div:first-child { padding-top: max(54px, calc(env(safe-area-inset-top) + 14px)) !important; }
+      #player.nx-rot #ctl > div:first-child { padding-top: max(22px, env(safe-area-inset-left)) !important; }
+      #player.nx-rot { position:fixed!important; top:50%!important; left:50%!important; width:100vh!important; height:100vw!important; transform:translate(-50%,-50%) rotate(90deg)!important; z-index:9999!important; }
+    `;
+    document.head.appendChild(s);
+  }
 
   // 4. BOTAO GIRAR TELA HORIZONTAL (AUTO-OCULTAVEL)
   const fs = document.getElementById('fs'), pl = document.getElementById('player'), pc = document.getElementById('pc');
