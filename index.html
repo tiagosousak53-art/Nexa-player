@@ -550,4 +550,179 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
     say('Nao foi possivel restaurar automaticamente.');
   }
 })();
+/* === ATUALIZACAO NETFLIX + HISTORICO ASSISTIDOS (FILMES E SERIES) === */
+(function() {
+  const styleNetflix = document.createElement('style');
+  styleNetflix.textContent = `
+    :root { --bg:#141414 !important; --a:#E50914 !important; --b:#B20710 !important; --g:#E50914 !important; --gl:rgba(20,20,20,.94) !important; }
+    body { background:#141414 !important; color:#fff !important; font-family:'Helvetica Neue',Segoe UI,Roboto,system-ui,sans-serif !important; }
+    #login { background:radial-gradient(circle at 50% 0,rgba(229,9,20,.28) 0,transparent 60%),#000 !important; }
+    .lbox { background:rgba(0,0,0,.85) !important; border-radius:8px !important; }
+    .logo { background:none !important; -webkit-background-clip:unset !important; background-clip:unset !important; color:#E50914 !important; font-weight:900 !important; letter-spacing:1.5px !important; }
+    .mt button, .lbox input, .cin { border-radius:4px !important; background:#222 !important; border-color:#333 !important; }
+    .mt .on, .btn.p, .chip.on { background:#E50914 !important; color:#fff !important; }
+    .btn { border-radius:4px !important; }
+    header { background:linear-gradient(180deg,rgba(0,0,0,.95) 0%,rgba(20,20,20,.88) 100%) !important; border-radius:0 !important; border-bottom:1px solid rgba(255,255,255,.07) !important; }
+    #tabs button { border-radius:0 !important; color:#b3b3b3 !important; }
+    #tabs .on { background:none !important; color:#fff !important; border-bottom:3px solid #E50914 !important; }
+    #q { border-radius:4px !important; background:rgba(0,0,0,.7) !important; }
+    .pw { border-radius:4px !important; background:#1f1f1f !important; }
+    .pw i { background:#E50914 !important; }
+    .slide::after { background:linear-gradient(0deg,#141414 3%,rgba(20,20,20,.55) 48%,rgba(0,0,0,.8) 100%) !important; }
+    .tags em { border-radius:3px !important; background:rgba(255,255,255,.16) !important; }
+    .tags em:first-child { background:#E50914 !important; }
+    .box { background:#181818 !important; border-radius:8px !important; border:1px solid #2b2b2b !important; }
+    .ep { border-radius:4px !important; background:#222 !important; display:flex !important; align-items:center !important; justify-content:space-between !important; }
+    .ep.watched { background:#1b1b1b !important; border-left:3px solid #46d369 !important; }
+    .ep-badge { font-size:11px; font-weight:700; color:#46d369; background:rgba(70,211,105,.14); padding:2px 8px; border-radius:3px; margin-left:8px; }
+    .last-seen-bar { background:rgba(229,9,20,.15); border-left:3px solid #E50914; padding:8px 12px; border-radius:4px; margin-bottom:12px; font-size:12.5px; display:flex; justify-content:space-between; align-items:center; }
+    .badge-ep { position:absolute; top:6px; left:6px; background:rgba(0,0,0,.85); border:1px solid rgba(255,255,255,.18); color:#fff; font-size:10px; font-weight:700; padding:2px 6px; border-radius:3px; z-index:2; }
+    .badge-ok { position:absolute; top:6px; right:6px; background:rgba(20,20,20,.9); border:1px solid #46d369; color:#46d369; font-size:10px; font-weight:700; padding:2px 5px; border-radius:3px; z-index:2; }
+  `;
+  document.head.appendChild(styleNetflix);
+
+  document.querySelectorAll('.logo').forEach(el => { if (el.textContent.trim() === 'NEXA') el.textContent = 'NEXA PLAY'; });
+
+  window.nexaRegistrarAssistido = function(it, s, i) {
+    if (!it || it.t === 'live' || typeof S === 'undefined') return;
+    const now = Date.now();
+    const prev = S.hist[it.id] || {};
+    const t = prev.t || 15;
+    const d = prev.d || 100;
+    if (it.t === 'series' && s != null && i != null) {
+      const eps = (it.seasons || {})[s] || [];
+      const ep = eps[i];
+      if (ep) {
+        S.hist[ep.id] = { t, d, ts: now, watched: true };
+        S.hist[it.id] = { t, d, ts: now, s: String(s), i: Number(i) };
+      }
+    } else {
+      S.hist[it.id] = { t, d, ts: now, watched: true };
+    }
+    if (typeof save === 'function') save('hist', S.hist);
+  };
+
+  if (typeof play === 'function') {
+    const playAnterior = play;
+    play = function(it, s, i) {
+      window.nexaRegistrarAssistido(it, s, i);
+      const res = playAnterior.apply(this, arguments);
+      if (S.cur && S.cur.id === it.id && document.getElementById('modal').classList.contains('show')) {
+        drawDetail(it, s || (typeof sKeys === 'function' ? sKeys(it)[0] : 1));
+      }
+      return res;
+    };
+  }
+  if (typeof drawDetail === 'function') {
+    const drawAnterior = drawDetail;
+    drawDetail = function(it, sn) {
+      const ks = typeof sKeys === 'function' ? sKeys(it) : [];
+      const hs = S.hist[it.id];
+      if (it.t === 'series' && hs && hs.s != null && ks.includes(String(hs.s)) && !window._nexaManualSeason) {
+        sn = String(hs.s);
+      }
+      window._nexaManualSeason = false;
+      drawAnterior.apply(this, arguments);
+
+      const box = document.getElementById('box');
+      if (!box) return;
+
+      if (it.t === 'series' && it.seasons && it.seasons[sn]) {
+        box.querySelectorAll('.ep').forEach(epEl => {
+          const idx = Number(epEl.dataset.i);
+          const epObj = it.seasons[sn][idx];
+          if (epObj && S.hist[epObj.id]) {
+            epEl.classList.add('watched');
+            if (!epEl.querySelector('.ep-badge')) {
+              const badge = document.createElement('span');
+              badge.className = 'ep-badge';
+              badge.textContent = '✔ Assistido';
+              const exBtn = epEl.querySelector('.ex');
+              if (exBtn) epEl.insertBefore(badge, exBtn);
+              else epEl.appendChild(badge);
+            }
+          }
+        });
+      }
+
+      if (hs && it.t !== 'live' && !box.querySelector('.last-seen-bar')) {
+        const bar = document.createElement('div');
+        bar.className = 'last-seen-bar';
+        if (it.t === 'series' && hs.s != null) {
+          bar.innerHTML = `<span>Você parou em: <b>Temporada ${hs.s} • Ep. ${Number(hs.i) + 1}</b></span><span style="color:#46d369;font-weight:700">✔ Salvo</span>`;
+          const btnPlay = box.querySelector('[data-a="play"]');
+          if (btnPlay) btnPlay.textContent = `▶ Continuar T${hs.s} • Ep. ${Number(hs.i) + 1}`;
+        } else {
+          bar.innerHTML = `<span>Status: <b>Filme já assistido / iniciado</b></span><span style="color:#46d369;font-weight:700">✔ Assistido</span>`;
+          const btnPlay = box.querySelector('[data-a="play"]');
+          if (btnPlay) btnPlay.textContent = '▶ Assistir Novamente';
+        }
+        const dh = box.querySelector('.dh');
+        if (dh) dh.insertAdjacentElement('afterend', bar);
+      }
+
+      const ss = document.getElementById('ss');
+      if (ss) {
+        const oldChange = ss.onchange;
+        ss.onchange = function() {
+          window._nexaManualSeason = true;
+          if (oldChange) oldChange.apply(this, arguments);
+        };
+      }
+    };
+  }
+
+  const marcarCards = () => {
+    if (typeof S === 'undefined' || !S.hist) return;
+    document.querySelectorAll('.card').forEach(card => {
+      const id = card.dataset.id;
+      const hs = id && S.hist[id];
+      const pw = card.querySelector('.pw');
+      if (!hs || !pw) return;
+      if (hs.s != null && !pw.querySelector('.badge-ep')) {
+        const b = document.createElement('div');
+        b.className = 'badge-ep';
+        b.textContent = `T${hs.s}:E${Number(hs.i) + 1}`;
+        pw.appendChild(b);
+      } else if (hs.watched && hs.s == null && !pw.querySelector('.badge-ok')) {
+        const b = document.createElement('div');
+        b.className = 'badge-ok';
+        b.textContent = '✔';
+        pw.appendChild(b);
+      }
+    });
+  };
+  new MutationObserver(marcarCards).observe(document.body, { childList: true, subtree: true });
+
+  const cfgBtn = document.getElementById('cfg');
+  if (cfgBtn) {
+    cfgBtn.onclick = () => {
+      const modal = document.getElementById('modal');
+      const box = document.getElementById('box');
+      modal.classList.add('show');
+      const total = Object.keys(S.hist || {}).length;
+      box.innerHTML = `
+        <h2 style="margin:0 0 14px;font-size:20px">Configurações do NEXA Play</h2>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div class="gi"><div><b>Organizar Categorias</b><br><small style="color:#aaa">Mover grupos entre TV, Filmes, Séries ou Animes</small></div><button class="btn" id="nx-cat">Abrir</button></div>
+          <div class="gi"><div><b>Histórico de Assistidos</b><br><small style="color:#aaa">${total} filme(s) e episódio(s) salvos</small></div><button class="btn" id="nx-clr">Limpar</button></div>
+          <div class="gi"><div><b>Lista IPTV / Xtream</b><br><small style="color:#aaa">Trocar de servidor ou carregar nova lista</small></div><button class="btn p" id="nx-out">Trocar Lista</button></div>
+        </div>
+        <div style="margin-top:16px"><button class="btn" data-a="close">Fechar</button></div>
+      `;
+      document.getElementById('nx-cat').onclick = () => typeof manager === 'function' && manager();
+      document.getElementById('nx-clr').onclick = () => {
+        if (confirm('Apagar todo o histórico de filmes e episódios assistidos?')) {
+          S.hist = {}; save('hist', S.hist); modal.classList.remove('show'); if (typeof route === 'function') route();
+        }
+      };
+      document.getElementById('nx-out').onclick = () => {
+        if (confirm('Trocar de lista? Favoritos e histórico serão mantidos.')) {
+          localStorage.removeItem('src'); localStorage.removeItem('gmap'); localStorage.removeItem('seen'); location.reload();
+        }
+      };
+    };
+  }
+})();
 </script></body></html>
+
