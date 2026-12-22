@@ -724,5 +724,35 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
     };
   }
 })();
+  /* === CONEXAO TUNEL CLOUDFLARE (APENAS PARA NAVEGADOR / VERCEL) === */
+(function() {
+  const CF_PROXY = 'https://workers.dev';
+
+  if (typeof PROXIES !== 'undefined' && Array.isArray(PROXIES)) {
+    PROXIES.unshift(u => CF_PROXY + encodeURIComponent(u));
+  }
+
+  if (typeof plan === 'function') {
+    const planOriginal = plan;
+    plan = function(u, live) {
+      if (window.NexaAndroid || window.AndroidPlayer) {
+        return planOriginal.apply(this, arguments);
+      }
+
+      const lista = planOriginal.apply(this, arguments);
+      const k = typeof kind === 'function' ? kind(u, live) : (live ? 'ts' : 'file');
+      const cfItem = { m: { f: x => CF_PROXY + encodeURIComponent(x) }, k: k, u: u };
+      
+      lista.unshift(cfItem);
+
+      if (live && k === 'hls' && /\.m3u8(\?|$)/i.test(u)) {
+        const uTs = u.replace(/\.m3u8(\?.*)?$/i, '.ts$1');
+        lista.splice(1, 0, { m: { f: x => CF_PROXY + encodeURIComponent(x) }, k: 'ts', u: uTs });
+      }
+      return lista;
+    };
+  }
+})();
+
 </script></body></html>
 
