@@ -724,70 +724,35 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
     };
   }
 })();
-/* === CONEXAO TUNEL CLOUDFLARE (APENAS PARA NAVEGADOR / VERCEL) === */
+/* === PACOTE UNIFICADO FINAL: APP ANDROID + TUNEL WEB + TELA CHEIA IPHONE === */
 (function() {
-  const CF_PROXY = ['https://', 'nexaplayer.', 'tiagosousak53.', 'workers.dev/?url='].join('');
+  // 1. PROTECAO DO APP INSTALADO (Ativa tunel Cloudflare APENAS no site, nunca no APK)
+  const ehApp = !!(window.NexaAndroid || window.AndroidPlayer || window.Capacitor || /wv\)|; wv\)/i.test(navigator.userAgent));
+  if (!ehApp) {
+    const CF_PROXY = ['https://', 'nexaplayer.', 'tiagosousak53.', 'workers.dev/?url='].join('');
 
-  if (typeof PROXIES !== 'undefined' && Array.isArray(PROXIES)) {
-    PROXIES.unshift(u => CF_PROXY + encodeURIComponent(u));
-  }
-
-  if (typeof plan === 'function') {
-    const planOriginal = plan;
-    plan = function(u, live) {
-      if (window.NexaAndroid || window.AndroidPlayer) {
-        return planOriginal.apply(this, arguments);
-      }
-
-      const lista = planOriginal.apply(this, arguments);
-      const uM3u8 = live ? u.replace(/\.ts(\?.*)?$/i, '.m3u8$1') : u;
-      const k = live ? 'hls' : (typeof kind === 'function' ? kind(u, live) : 'file');
-
-      lista.unshift({ m: { f: x => CF_PROXY + encodeURIComponent(x) }, k: k, u: uM3u8 });
-
-      if (live && uM3u8 !== u) {
-        lista.splice(1, 0, { m: { f: x => CF_PROXY + encodeURIComponent(x) }, k: 'ts', u: u });
-      }
-      return lista;
-    };
-  }
-})();
-/* === BOTAO GIRAR HORIZONTAL AUTOMATICO (SEM BAGUNCAR O APP) === */
-(function() {
-  const addMeta = (name, content) => {
-    if (!document.querySelector(`meta[name="${name}"]`)) {
-      const m = document.createElement('meta');
-      m.name = name;
-      m.content = content;
-      document.head.appendChild(m);
+    if (typeof PROXIES !== 'undefined' && Array.isArray(PROXIES)) {
+      PROXIES.unshift(u => CF_PROXY + encodeURIComponent(u));
     }
-  };
-  addMeta('apple-mobile-web-app-capable', 'yes');
-  addMeta('apple-mobile-web-app-status-bar-style', 'black-translucent');
 
-  const s = document.createElement('style');
-  s.textContent = `#player.nx-rot{position:fixed!important;top:50%!important;left:50%!important;width:100vh!important;height:100vw!important;transform:translate(-50%,-50%) rotate(90deg)!important;z-index:9999!important}`;
-  document.head.appendChild(s);
+    if (typeof plan === 'function') {
+      const planOriginal = plan;
+      plan = function(u, live) {
+        const lista = planOriginal.apply(this, arguments);
+        const uM3u8 = live ? u.replace(/\.ts(\?.*)?$/i, '.m3u8$1') : u;
+        const k = live ? 'hls' : (typeof kind === 'function' ? kind(u, live) : 'file');
 
-  const fs = document.getElementById('fs'), pl = document.getElementById('player'), pc = document.getElementById('pc');
-  if (fs && pl && !document.getElementById('nx-rot')) {
-    const b = document.createElement('button');
-    b.id = 'nx-rot'; b.textContent = '↻';
-    fs.parentNode.insertBefore(b, fs);
+        lista.unshift({ m: { f: x => CF_PROXY + encodeURIComponent(x) }, k: k, u: uM3u8 });
 
-    b.onclick = () => {
-      pl.classList.toggle('nx-rot');
-      document.getElementById('ctl').classList.add('off');
-    };
-
-    if (pc) {
-      const old = pc.onclick;
-      pc.onclick = function() { pl.classList.remove('nx-rot'); if (old) old.apply(this, arguments); };
+        if (live && uM3u8 !== u) {
+          lista.splice(1, 0, { m: { f: x => CF_PROXY + encodeURIComponent(x) }, k: 'ts', u: u });
+        }
+        return lista;
+      };
     }
   }
-})();
-/* === TELA CHEIA + ABAIXAR BARRA DO TOPO NO IPHONE === */
-(function() {
+
+  // 2. TELA CHEIA REAL NO IPHONE + ABAIXAR BARRA DE BUSCA E BOTOES (X / VLC)
   const addMeta = (name, content) => {
     if (!document.querySelector(`meta[name="${name}"]`)) {
       const m = document.createElement('meta');
@@ -801,11 +766,13 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
 
   const s = document.createElement('style');
   s.textContent = `
-    header { padding-top: max(52px, calc(env(safe-area-inset-top) + 12px)) !important; }
+    header, #ctl > div:first-child { padding-top: max(54px, calc(env(safe-area-inset-top) + 14px)) !important; }
+    #player.nx-rot #ctl > div:first-child { padding-top: max(22px, env(safe-area-inset-left)) !important; }
     #player.nx-rot { position:fixed!important; top:50%!important; left:50%!important; width:100vh!important; height:100vw!important; transform:translate(-50%,-50%) rotate(90deg)!important; z-index:9999!important; }
   `;
   document.head.appendChild(s);
 
+  // 3. BOTAO GIRAR TELA HORIZONTAL (AUTO-OCULTAVEL)
   const fs = document.getElementById('fs'), pl = document.getElementById('player'), pc = document.getElementById('pc');
   if (fs && pl && !document.getElementById('nx-rot')) {
     const b = document.createElement('button');
