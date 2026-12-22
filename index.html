@@ -786,6 +786,43 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
     }
   }
 })();
+/* === TELA CHEIA + ABAIXAR BARRA DO TOPO NO IPHONE === */
+(function() {
+  const addMeta = (name, content) => {
+    if (!document.querySelector(`meta[name="${name}"]`)) {
+      const m = document.createElement('meta');
+      m.name = name;
+      m.content = content;
+      document.head.appendChild(m);
+    }
+  };
+  addMeta('apple-mobile-web-app-capable', 'yes');
+  addMeta('apple-mobile-web-app-status-bar-style', 'black-translucent');
+
+  const s = document.createElement('style');
+  s.textContent = `
+    header { padding-top: max(52px, calc(env(safe-area-inset-top) + 12px)) !important; }
+    #player.nx-rot { position:fixed!important; top:50%!important; left:50%!important; width:100vh!important; height:100vw!important; transform:translate(-50%,-50%) rotate(90deg)!important; z-index:9999!important; }
+  `;
+  document.head.appendChild(s);
+
+  const fs = document.getElementById('fs'), pl = document.getElementById('player'), pc = document.getElementById('pc');
+  if (fs && pl && !document.getElementById('nx-rot')) {
+    const b = document.createElement('button');
+    b.id = 'nx-rot'; b.textContent = '↻';
+    fs.parentNode.insertBefore(b, fs);
+
+    b.onclick = () => {
+      pl.classList.toggle('nx-rot');
+      document.getElementById('ctl').classList.add('off');
+    };
+
+    if (pc) {
+      const old = pc.onclick;
+      pc.onclick = function() { pl.classList.remove('nx-rot'); if (old) old.apply(this, arguments); };
+    }
+  }
+})();
 
 </script></body></html>
 
