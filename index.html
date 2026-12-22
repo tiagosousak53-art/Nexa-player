@@ -724,7 +724,7 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
     };
   }
 })();
-/* === PACOTE UNIFICADO FINAL: CANAIS AO VIVO NO SITE E NO APP + GIRAR TELA === */
+/* === PACOTE UNIFICADO FINAL: CANAIS TRANSPARENTES NO SITE E NO APP + GIRAR === */
 (function() {
   const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const ehApp = !isIOS && (!!(window.NexaAndroid || window.AndroidPlayer || window.Capacitor) || /Android/i.test(navigator.userAgent));
@@ -759,7 +759,7 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
     play._nexaHook = true;
   }
 
-  // 2. LISTA DE CANAIS AO VIVO NO PLAYER DO SITE (BOTAO ☰)
+  // 2. LISTA TRANSPARENTE DE CANAIS AO VIVO NO PLAYER DO SITE (BOTAO ☰)
   const peBtn = document.getElementById('pe'), pepBox = document.getElementById('pep');
   if (typeof start === 'function' && peBtn && pepBox) {
     const startOriginal = start;
@@ -770,10 +770,11 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
 
     const peOriginal = peBtn.onclick;
     peBtn.onclick = function(e) {
+      if (e) e.stopPropagation();
       if (P.cur && P.cur.it && P.cur.it.t === 'live' && Array.isArray(S.items)) {
         const lista = S.items.filter(x => x.t === 'live').slice(0, 300);
-        pepBox.innerHTML = '<b>Canais ao Vivo</b><br><br>' + lista.map(c =>
-          `<div class="ep" data-live-id="${esc(c.id)}">${esc(c.n)}</div>`
+        pepBox.innerHTML = '<b style="font-size:16px">Canais ao Vivo</b><br><br>' + lista.map(c =>
+          `<div class="ep" style="background:rgba(255,255,255,0.12)!important;margin-bottom:8px" data-live-id="${esc(c.id)}">${esc(c.n)}</div>`
         ).join('');
         pepBox.classList.toggle('show');
         return;
@@ -784,10 +785,15 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
     pepBox.addEventListener('click', e => {
       const itemEl = e.target.closest('[data-live-id]');
       if (itemEl && S.map) {
+        e.stopPropagation();
         const canal = S.map.get(itemEl.dataset.liveId);
-        if (canal) play(canal);
+        pepBox.classList.remove('show');
+        if (canal) {
+          if (typeof stop === 'function') stop();
+          play(canal);
+        }
       }
-    });
+    }, true);
   }
 
   // 3. TUNEL CLOUDFLARE APENAS NO IPHONE / SAFARI
@@ -807,19 +813,23 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
     }
   }
 
-  // 4. TELA CHEIA IPHONE + ABAIXAR BARRAS (INICIO E PLAYER) + GIRAR TELA
+  // 4. TELA CHEIA IPHONE + TRANSPARENCIA DA GAVETA + GIRAR TELA
+  const addMeta = (n, c) => { if (!document.querySelector(`meta[name="${n}"]`)) { const m = document.createElement('meta'); m.name = n; m.content = c; document.head.appendChild(m); } };
   if (isIOS) {
-    const addMeta = (n, c) => { if (!document.querySelector(`meta[name="${n}"]`)) { const m = document.createElement('meta'); m.name = n; m.content = c; document.head.appendChild(m); } };
     addMeta('apple-mobile-web-app-capable', 'yes');
     addMeta('apple-mobile-web-app-status-bar-style', 'black-translucent');
-    const s = document.createElement('style');
-    s.textContent = `
+  }
+
+  const s = document.createElement('style');
+  s.textContent = `
+    #pep { background: rgba(15, 15, 15, 0.55) !important; backdrop-filter: blur(10px) !important; -webkit-backdrop-filter: blur(10px) !important; }
+    ${isIOS ? `
       header, #ctl > div:first-child { padding-top: max(54px, calc(env(safe-area-inset-top) + 14px)) !important; }
       #player.nx-rot #ctl > div:first-child { padding-top: max(22px, env(safe-area-inset-left)) !important; }
-      #player.nx-rot { position:fixed!important; top:50%!important; left:50%!important; width:100vh!important; height:100vw!important; transform:translate(-50%,-50%) rotate(90deg)!important; z-index:9999!important; }
-    `;
-    document.head.appendChild(s);
-  }
+    ` : ''}
+    #player.nx-rot { position:fixed!important; top:50%!important; left:50%!important; width:100vh!important; height:100vw!important; transform:translate(-50%,-50%) rotate(90deg)!important; z-index:9999!important; }
+  `;
+  document.head.appendChild(s);
 
   const fs = document.getElementById('fs'), pl = document.getElementById('player'), pc = document.getElementById('pc');
   if (fs && pl && !document.getElementById('nx-rot')) {
