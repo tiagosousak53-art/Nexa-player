@@ -752,37 +752,7 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
     };
   }
 })();
-/* === BOTAO GIRAR TELA (CURTO E AUTO-OCULTAVEL) === */
-(function() {
-  const s = document.createElement('style');
-  s.textContent = `#player.nx-rot{position:fixed!important;top:50%!important;left:50%!important;width:100vh!important;height:100vw!important;transform:translate(-50%,-50%) rotate(90deg)!important;z-index:9999!important}`;
-  document.head.appendChild(s);
-
-  const fs = document.getElementById('fs'), pl = document.getElementById('player'), pc = document.getElementById('pc');
-  if (fs && pl && !document.getElementById('nx-rot')) {
-    const b = document.createElement('button');
-    b.id = 'nx-rot'; b.textContent = '↻';
-    fs.parentNode.insertBefore(b, fs);
-
-    b.onclick = () => {
-      const on = pl.classList.toggle('nx-rot');
-      if (on) {
-        if (pl.requestFullscreen) pl.requestFullscreen().catch(()=>{});
-        if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').then(()=>pl.classList.remove('nx-rot')).catch(()=>{});
-      } else {
-        if (screen.orientation && screen.orientation.unlock) try { screen.orientation.unlock(); } catch {}
-        if (document.fullscreenElement) document.exitFullscreen().catch(()=>{});
-      }
-      document.getElementById('ctl').classList.add('off');
-    };
-
-    if (pc) {
-      const old = pc.onclick;
-      pc.onclick = function() { pl.classList.remove('nx-rot'); if (old) old.apply(this, arguments); };
-    }
-  }
-})();
-/* === TELA CHEIA NO IPHONE (INJETADO NO FINAL SEM MEXER NO TOPO) === */
+/* === TELA CHEIA + BOTAO GIRAR NATIVO IPHONE (UNIFICADO) === */
 (function() {
   const addMeta = (name, content) => {
     if (!document.querySelector(`meta[name="${name}"]`)) {
@@ -794,6 +764,22 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
   };
   addMeta('apple-mobile-web-app-capable', 'yes');
   addMeta('apple-mobile-web-app-status-bar-style', 'black-translucent');
+
+  const fs = document.getElementById('fs'), v = document.getElementById('vid');
+  if (fs && v && !document.getElementById('nx-rot')) {
+    const b = document.createElement('button');
+    b.id = 'nx-rot'; b.textContent = '↻';
+    fs.parentNode.insertBefore(b, fs);
+
+    b.onclick = () => {
+      if (v.webkitEnterFullscreen) {
+        v.webkitEnterFullscreen();
+      } else {
+        fs.click();
+      }
+      document.getElementById('ctl').classList.add('off');
+    };
+  }
 })();
 
 </script></body></html>
