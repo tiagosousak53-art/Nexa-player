@@ -724,12 +724,12 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
     };
   }
 })();
-/* === PACOTE UNIFICADO FINAL: APP ANDROID (EXOPLAYER) + SITE IPHONE (CLOUDFLARE) === */
+/* === PACOTE UNIFICADO FINAL: CANAIS AO VIVO NO SITE E NO APP + GIRAR TELA === */
 (function() {
   const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const ehApp = !isIOS && (!!(window.NexaAndroid || window.AndroidPlayer || window.Capacitor) || /Android/i.test(navigator.userAgent));
 
-  // 1. REFORCO DO PLAYER INTERNO NO APP ANDROID (IMPEDE O ONPAGEFINISHED DE QUEBRAR A URL)
+  // 1. APP ANDROID (EXOPLAYER + ENVIO DA LISTA DE CANAIS AO VIVO)
   if (typeof play === 'function') {
     const playAtual = play;
     play = function(it, s, i) {
@@ -740,6 +740,12 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
       }
       if (u && window.NexaAndroid && typeof window.NexaAndroid.abrirExoPlayer === 'function') {
         if (typeof window.nexaRegistrarAssistido === 'function') window.nexaRegistrarAssistido(it, s, i);
+        if (typeof window.NexaAndroid.definirCanaisAoVivo === 'function') {
+          const canais = (it && it.t === 'live' && Array.isArray(S.items))
+            ? S.items.filter(x => x.t === 'live').slice(0, 300).map(x => ({ n: x.n, u: x.u }))
+            : new Array();
+          window.NexaAndroid.definirCanaisAoVivo(JSON.stringify(canais));
+        }
         window.NexaAndroid.abrirExoPlayer(String(u), String(title), String(poster));
         return;
       }
@@ -753,44 +759,59 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
     play._nexaHook = true;
   }
 
-  // 2. TUNEL CLOUDFLARE APENAS NO IPHONE / SAFARI (ONDE RODA PLUTO TV)
+  // 2. LISTA DE CANAIS AO VIVO NO PLAYER DO SITE (BOTAO ☰)
+  const peBtn = document.getElementById('pe'), pepBox = document.getElementById('pep');
+  if (typeof start === 'function' && peBtn && pepBox) {
+    const startOriginal = start;
+    start = function() {
+      startOriginal.apply(this, arguments);
+      if (P.cur && P.cur.it && P.cur.it.t === 'live') peBtn.style.display = '';
+    };
+
+    const peOriginal = peBtn.onclick;
+    peBtn.onclick = function(e) {
+      if (P.cur && P.cur.it && P.cur.it.t === 'live' && Array.isArray(S.items)) {
+        const lista = S.items.filter(x => x.t === 'live').slice(0, 300);
+        pepBox.innerHTML = '<b>Canais ao Vivo</b><br><br>' + lista.map(c =>
+          `<div class="ep" data-live-id="${esc(c.id)}">${esc(c.n)}</div>`
+        ).join('');
+        pepBox.classList.toggle('show');
+        return;
+      }
+      if (peOriginal) return peOriginal.apply(this, arguments);
+    };
+
+    pepBox.addEventListener('click', e => {
+      const itemEl = e.target.closest('[data-live-id]');
+      if (itemEl && S.map) {
+        const canal = S.map.get(itemEl.dataset.liveId);
+        if (canal) play(canal);
+      }
+    });
+  }
+
+  // 3. TUNEL CLOUDFLARE APENAS NO IPHONE / SAFARI
   if (!ehApp) {
     const CF_PROXY = ['https://', 'nexaplayer.', 'tiagosousak53.', 'workers.dev/?url='].join('');
-
-    if (typeof PROXIES !== 'undefined' && Array.isArray(PROXIES)) {
-      PROXIES.unshift(u => CF_PROXY + encodeURIComponent(u));
-    }
-
+    if (typeof PROXIES !== 'undefined' && Array.isArray(PROXIES)) PROXIES.unshift(u => CF_PROXY + encodeURIComponent(u));
     if (typeof plan === 'function') {
       const planOriginal = plan;
       plan = function(u, live) {
         const lista = planOriginal.apply(this, arguments);
         const uM3u8 = live ? u.replace(/\.ts(\?.*)?$/i, '.m3u8$1') : u;
         const k = live ? 'hls' : (typeof kind === 'function' ? kind(u, live) : 'file');
-
         lista.unshift({ m: { f: x => CF_PROXY + encodeURIComponent(x) }, k: k, u: uM3u8 });
-
-        if (live && uM3u8 !== u) {
-          lista.splice(1, 0, { m: { f: x => CF_PROXY + encodeURIComponent(x) }, k: 'ts', u: u });
-        }
+        if (live && uM3u8 !== u) lista.splice(1, 0, { m: { f: x => CF_PROXY + encodeURIComponent(x) }, k: 'ts', u: u });
         return lista;
       };
     }
   }
 
-  // 3. TELA CHEIA REAL NO IPHONE + ABAIXAR BARRA DE BUSCA E BOTOES (X / VLC)
+  // 4. TELA CHEIA IPHONE + ABAIXAR BARRAS (INICIO E PLAYER) + GIRAR TELA
   if (isIOS) {
-    const addMeta = (name, content) => {
-      if (!document.querySelector(`meta[name="${name}"]`)) {
-        const m = document.createElement('meta');
-        m.name = name;
-        m.content = content;
-        document.head.appendChild(m);
-      }
-    };
+    const addMeta = (n, c) => { if (!document.querySelector(`meta[name="${n}"]`)) { const m = document.createElement('meta'); m.name = n; m.content = c; document.head.appendChild(m); } };
     addMeta('apple-mobile-web-app-capable', 'yes');
     addMeta('apple-mobile-web-app-status-bar-style', 'black-translucent');
-
     const s = document.createElement('style');
     s.textContent = `
       header, #ctl > div:first-child { padding-top: max(54px, calc(env(safe-area-inset-top) + 14px)) !important; }
@@ -800,22 +821,13 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
     document.head.appendChild(s);
   }
 
-  // 4. BOTAO GIRAR TELA HORIZONTAL (AUTO-OCULTAVEL)
   const fs = document.getElementById('fs'), pl = document.getElementById('player'), pc = document.getElementById('pc');
   if (fs && pl && !document.getElementById('nx-rot')) {
     const b = document.createElement('button');
     b.id = 'nx-rot'; b.textContent = '↻';
     fs.parentNode.insertBefore(b, fs);
-
-    b.onclick = () => {
-      pl.classList.toggle('nx-rot');
-      document.getElementById('ctl').classList.add('off');
-    };
-
-    if (pc) {
-      const old = pc.onclick;
-      pc.onclick = function() { pl.classList.remove('nx-rot'); if (old) old.apply(this, arguments); };
-    }
+    b.onclick = () => { pl.classList.toggle('nx-rot'); document.getElementById('ctl').classList.add('off'); };
+    if (pc) { const old = pc.onclick; pc.onclick = function() { pl.classList.remove('nx-rot'); if (old) old.apply(this, arguments); }; }
   }
 })();
 
