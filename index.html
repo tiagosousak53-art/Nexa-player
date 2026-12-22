@@ -724,10 +724,34 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
     };
   }
 })();
-/* === PACOTE UNIFICADO FINAL: APP ANDROID + TUNEL WEB + TELA CHEIA IPHONE === */
+/* === PACOTE UNIFICADO FINAL: APP HIBRIDO (EXOPLAYER) + SITE (CLOUDFLARE) + IPHONE === */
 (function() {
-  // 1. PROTECAO DO APP INSTALADO (Ativa tunel Cloudflare APENAS no site, nunca no APK)
   const ehApp = !!(window.NexaAndroid || window.AndroidPlayer || window.Capacitor || /wv\)|; wv\)/i.test(navigator.userAgent));
+
+  // 1. REFORCO DO PLAYER INTERNO NO APLICATIVO HIBRIDO (EXOPLAYER)
+  if (ehApp && typeof play === 'function') {
+    const playAtual = play;
+    play = function(it, s, i) {
+      let u = it && it.u ? it.u : '', title = it && it.n ? it.n : 'NEXA', poster = it && it.l ? it.l : '';
+      if (it && it.t === 'series') {
+        const eps = (it.seasons || {})[s];
+        if (eps && eps[i]) { u = eps[i].u; title = it.n + ' - ' + eps[i].n; }
+      }
+      if (u && window.NexaAndroid && typeof window.NexaAndroid.abrirExoPlayer === 'function') {
+        if (typeof window.nexaRegistrarAssistido === 'function') window.nexaRegistrarAssistido(it, s, i);
+        window.NexaAndroid.abrirExoPlayer(String(u), String(title), String(poster));
+        return;
+      }
+      if (u && window.AndroidPlayer && typeof window.AndroidPlayer.playVideo === 'function') {
+        if (typeof window.nexaRegistrarAssistido === 'function') window.nexaRegistrarAssistido(it, s, i);
+        window.AndroidPlayer.playVideo(String(u), String(title));
+        return;
+      }
+      return playAtual.apply(this, arguments);
+    };
+  }
+
+  // 2. TUNEL CLOUDFLARE APENAS NO SITE (NUNCA NO APK)
   if (!ehApp) {
     const CF_PROXY = ['https://', 'nexaplayer.', 'tiagosousak53.', 'workers.dev/?url='].join('');
 
@@ -752,7 +776,7 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
     }
   }
 
-  // 2. TELA CHEIA REAL NO IPHONE + ABAIXAR BARRA DE BUSCA E BOTOES (X / VLC)
+  // 3. TELA CHEIA REAL NO IPHONE + ABAIXAR BARRA DE BUSCA E BOTOES (X / VLC)
   const addMeta = (name, content) => {
     if (!document.querySelector(`meta[name="${name}"]`)) {
       const m = document.createElement('meta');
@@ -772,7 +796,7 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
   `;
   document.head.appendChild(s);
 
-  // 3. BOTAO GIRAR TELA HORIZONTAL (AUTO-OCULTAVEL)
+  // 4. BOTAO GIRAR TELA HORIZONTAL (AUTO-OCULTAVEL)
   const fs = document.getElementById('fs'), pl = document.getElementById('player'), pc = document.getElementById('pc');
   if (fs && pl && !document.getElementById('nx-rot')) {
     const b = document.createElement('button');
