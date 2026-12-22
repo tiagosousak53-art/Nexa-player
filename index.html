@@ -724,7 +724,7 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
     };
   }
 })();
-/* === PACOTE UNIFICADO FINAL: CANAIS TRANSPARENTES NO SITE E NO APP + GIRAR === */
+/* === PACOTE UNIFICADO FINAL: CANAIS TRANSPARENTES (FECHA AO TOCAR FORA) + GIRAR === */
 (function() {
   const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const ehApp = !isIOS && (!!(window.NexaAndroid || window.AndroidPlayer || window.Capacitor) || /Android/i.test(navigator.userAgent));
@@ -759,8 +759,8 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
     play._nexaHook = true;
   }
 
-  // 2. LISTA TRANSPARENTE DE CANAIS AO VIVO NO PLAYER DO SITE (BOTAO ☰)
-  const peBtn = document.getElementById('pe'), pepBox = document.getElementById('pep');
+  // 2. LISTA TRANSPARENTE DE CANAIS AO VIVO NO PLAYER DO SITE (FECHA AO TOCAR FORA OU NO X)
+  const peBtn = document.getElementById('pe'), pepBox = document.getElementById('pep'), plEl = document.getElementById('player');
   if (typeof start === 'function' && peBtn && pepBox) {
     const startOriginal = start;
     start = function() {
@@ -773,9 +773,8 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
       if (e) e.stopPropagation();
       if (P.cur && P.cur.it && P.cur.it.t === 'live' && Array.isArray(S.items)) {
         const lista = S.items.filter(x => x.t === 'live').slice(0, 300);
-        pepBox.innerHTML = '<b style="font-size:16px">Canais ao Vivo</b><br><br>' + lista.map(c =>
-          `<div class="ep" style="background:rgba(255,255,255,0.12)!important;margin-bottom:8px" data-live-id="${esc(c.id)}">${esc(c.n)}</div>`
-        ).join('');
+        pepBox.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><b style="font-size:16px">Canais ao Vivo</b><button id="nx-close-pep" style="border:0;background:rgba(255,255,255,0.2);color:#fff;border-radius:50%;width:32px;height:32px;cursor:pointer">✕</button></div>` +
+          lista.map(c => `<div class="ep" style="background:rgba(255,255,255,0.12)!important;margin-bottom:8px" data-live-id="${esc(c.id)}">${esc(c.n)}</div>`).join('');
         pepBox.classList.toggle('show');
         return;
       }
@@ -783,6 +782,11 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
     };
 
     pepBox.addEventListener('click', e => {
+      if (e.target.closest('#nx-close-pep')) {
+        e.stopPropagation();
+        pepBox.classList.remove('show');
+        return;
+      }
       const itemEl = e.target.closest('[data-live-id]');
       if (itemEl && S.map) {
         e.stopPropagation();
@@ -794,6 +798,14 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
         }
       }
     }, true);
+
+    if (plEl) {
+      plEl.addEventListener('click', e => {
+        if (pepBox.classList.contains('show') && !e.target.closest('#pep') && !e.target.closest('#pe')) {
+          pepBox.classList.remove('show');
+        }
+      }, true);
+    }
   }
 
   // 3. TUNEL CLOUDFLARE APENAS NO IPHONE / SAFARI
@@ -831,13 +843,13 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
   `;
   document.head.appendChild(s);
 
-  const fs = document.getElementById('fs'), pl = document.getElementById('player'), pc = document.getElementById('pc');
-  if (fs && pl && !document.getElementById('nx-rot')) {
+  const fs = document.getElementById('fs'), pc = document.getElementById('pc');
+  if (fs && plEl && !document.getElementById('nx-rot')) {
     const b = document.createElement('button');
     b.id = 'nx-rot'; b.textContent = '↻';
     fs.parentNode.insertBefore(b, fs);
-    b.onclick = () => { pl.classList.toggle('nx-rot'); document.getElementById('ctl').classList.add('off'); };
-    if (pc) { const old = pc.onclick; pc.onclick = function() { pl.classList.remove('nx-rot'); if (old) old.apply(this, arguments); }; }
+    b.onclick = () => { plEl.classList.toggle('nx-rot'); document.getElementById('ctl').classList.add('off'); };
+    if (pc) { const old = pc.onclick; pc.onclick = function() { plEl.classList.remove('nx-rot'); if (old) old.apply(this, arguments); }; }
   }
 })();
 
