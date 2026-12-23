@@ -855,8 +855,10 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
 setInterval(() => {
   document.querySelectorAll('button, a').forEach(btn => {
     const texto = btn.textContent.trim();
+    const dentroDoPlayer = btn.closest('div')?.parentElement?.textContent.includes('Não foi possível reproduzir') 
+                        || btn.parentElement?.textContent.includes('Copiar link');
 
-    // 1. Troca o botão vermelho "MX Player" pelo botão azul "Outplayer"
+    // 1. Dentro do reprodutor: troca "MX Player" pelo botão azul "Outplayer"
     if (!btn.dataset.nexaFeito && /MX\s*Player/i.test(texto)) {
       const novoOut = btn.cloneNode(true);
       novoOut.dataset.nexaFeito = '1';
@@ -877,24 +879,9 @@ setInterval(() => {
       btn.replaceWith(novoOut);
     }
 
-    // 2. Na lista de episódios ("VLC/MX"), cria os dois botões pequenos (Outplayer e VLC)
-    if (!btn.dataset.nexaFeito && /VLC\s*\/\s*MX/i.test(texto)) {
-      const box = document.createElement('div');
-      box.dataset.nexaFeito = '1';
-      box.style.cssText = 'display:inline-flex; gap:5px; align-items:center;';
-
-      const bOut = document.createElement('button');
-      bOut.type = 'button'; bOut.dataset.nexaFeito = '1'; bOut.textContent = 'Outplayer';
-      bOut.style.cssText = 'padding:5px 8px; background:#2563eb; color:#fff; border:none; border-radius:6px; font-size:11px; font-weight:bold;';
-      bOut.onclick = (e) => { e.stopPropagation(); window.nexaAbrirOut = true; btn.click(); };
-
-      const bVlc = document.createElement('button');
-      bVlc.type = 'button'; bVlc.dataset.nexaFeito = '1'; bVlc.textContent = 'VLC';
-      bVlc.style.cssText = 'padding:5px 8px; background:#dc2626; color:#fff; border:none; border-radius:6px; font-size:11px; font-weight:bold;';
-      bVlc.onclick = (e) => { e.stopPropagation(); window.nexaAbrirOut = false; btn.click(); };
-
-      box.append(bOut, bVlc);
-      btn.replaceWith(box);
+    // 2. Fora do reprodutor (na tela da série/episódios): esconde os botões externos extras
+    if (!dentroDoPlayer && (/VLC\s*\/\s*MX/i.test(texto) || texto === 'Outplayer' || texto === 'VLC')) {
+      btn.style.display = 'none';
     }
   });
 }, 500);
