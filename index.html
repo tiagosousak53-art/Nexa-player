@@ -854,45 +854,50 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
 })();
 setInterval(() => {
   document.querySelectorAll('button, a').forEach(btn => {
-    if (!btn.dataset.nexaFeito && btn.textContent.includes('VLC/MX')) {
+    const texto = btn.textContent.trim();
+
+    // 1. Troca o botão vermelho "MX Player" pelo botão azul "Outplayer"
+    if (!btn.dataset.nexaFeito && /MX\s*Player/i.test(texto)) {
+      const novoOut = btn.cloneNode(true);
+      novoOut.dataset.nexaFeito = '1';
+      novoOut.textContent = 'Outplayer';
+      novoOut.style.background = '#2563eb';
+      novoOut.removeAttribute('href');
+      novoOut.removeAttribute('onclick');
+      novoOut.onclick = async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const btnCopiar = [...document.querySelectorAll('button, a')].find(b => /Copiar\s*link/i.test(b.textContent));
+        if (btnCopiar) btnCopiar.click();
+        const url = await navigator.clipboard.readText().catch(() => '');
+        if (url.startsWith('http')) {
+          window.location.href = `outplayer://x-callback-url/play?url=${encodeURIComponent(url)}`;
+        }
+      };
+      btn.replaceWith(novoOut);
+    }
+
+    // 2. Na lista de episódios ("VLC/MX"), cria os dois botões pequenos (Outplayer e VLC)
+    if (!btn.dataset.nexaFeito && /VLC\s*\/\s*MX/i.test(texto)) {
       const box = document.createElement('div');
       box.dataset.nexaFeito = '1';
-      box.style.cssText = 'display:inline-flex; gap:6px; align-items:center;';
+      box.style.cssText = 'display:inline-flex; gap:5px; align-items:center;';
 
-      const abrir = async (app) => {
-        const btnCopiar = [...document.querySelectorAll('button, a')].find(b => b.textContent.includes('Copiar link'));
-        if (btnCopiar) {
-          btnCopiar.click();
-          const url = await navigator.clipboard.readText().catch(() => '');
-          if (url.startsWith('http')) {
-            window.location.href = app === 'out' ? `outplayer://x-callback-url/play?url=${encodeURIComponent(url)}` : `vlc://${url}`;
-            return;
-          }
-        }
-        // Se clicou direto na lista de episódios (onde não tem "Copiar link"), salva a escolha e aciona o botão original
-        window.nexaPlayerPreferido = app;
-        btn.click();
-      };
+      const bOut = document.createElement('button');
+      bOut.type = 'button'; bOut.dataset.nexaFeito = '1'; bOut.textContent = 'Outplayer';
+      bOut.style.cssText = 'padding:5px 8px; background:#2563eb; color:#fff; border:none; border-radius:6px; font-size:11px; font-weight:bold;';
+      bOut.onclick = (e) => { e.stopPropagation(); window.nexaAbrirOut = true; btn.click(); };
 
-      const b1 = document.createElement('button');
-      b1.type = 'button';
-      b1.dataset.nexaFeito = '1';
-      b1.textContent = 'Outplayer';
-      b1.style.cssText = 'padding:5px 9px; background:#2563eb; color:#fff; border:none; border-radius:6px; font-size:11px; font-weight:bold; cursor:pointer;';
-      b1.onclick = (e) => { e.stopPropagation(); abrir('out'); };
+      const bVlc = document.createElement('button');
+      bVlc.type = 'button'; bVlc.dataset.nexaFeito = '1'; bVlc.textContent = 'VLC';
+      bVlc.style.cssText = 'padding:5px 8px; background:#dc2626; color:#fff; border:none; border-radius:6px; font-size:11px; font-weight:bold;';
+      bVlc.onclick = (e) => { e.stopPropagation(); window.nexaAbrirOut = false; btn.click(); };
 
-      const b2 = document.createElement('button');
-      b2.type = 'button';
-      b2.dataset.nexaFeito = '1';
-      b2.textContent = 'VLC';
-      b2.style.cssText = 'padding:5px 9px; background:#ea580c; color:#fff; border:none; border-radius:6px; font-size:11px; font-weight:bold; cursor:pointer;';
-      b2.onclick = (e) => { e.stopPropagation(); abrir('vlc'); };
-
-      box.append(b1, b2);
+      box.append(bOut, bVlc);
       btn.replaceWith(box);
     }
   });
-}, 800);
+}, 500);
 
 </script></body></html>
 
