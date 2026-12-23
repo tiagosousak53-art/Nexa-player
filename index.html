@@ -852,18 +852,27 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
     if (pc) { const old = pc.onclick; pc.onclick = function() { plEl.classList.remove('nx-rot'); if (old) old.apply(this, arguments); }; }
   }
 })();
-document.addEventListener('click', e => {
-  const btn = e.target.closest('button, a');
-  if (btn && /VLC|MX|Outplayer/i.test(btn.textContent)) {
-    const link = (btn.href || btn.getAttribute('onclick') || '').match(/https?:\/\/[^\s'"]+/)?.[0];
-    if (link) {
-      e.preventDefault(); e.stopImmediatePropagation();
-      window.location.href = (confirm("OK = Outplayer | Cancelar = VLC") ? "outplayer://" : "vlc://") + link;
+setInterval(() => {
+  document.querySelectorAll('button, a').forEach(btn => {
+    if (!btn.dataset.ok && /VLC|MX/i.test(btn.textContent)) {
+      btn.dataset.ok = "1";
+      const box = document.createElement('div');
+      box.style.cssText = 'display:flex; gap:6px; width:100%;';
+      const abrir = async (app) => {
+        const btnCopiar = [...document.querySelectorAll('button, a')].find(b => /copiar/i.test(b.textContent));
+        if (btnCopiar) btnCopiar.click();
+        const url = await navigator.clipboard.readText().catch(() => '');
+        if (url.startsWith('http')) {
+          window.location.href = app === 'out' ? `outplayer://x-callback-url/play?url=${encodeURIComponent(url)}` : `vlc://${url}`;
+        } else { btn.click(); }
+      };
+      box.innerHTML = `<button type="button" style="flex:1;padding:7px;background:#2563eb;color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:bold;">Outplayer</button><button type="button" style="flex:1;padding:7px;background:#ea580c;color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:bold;">VLC</button>`;
+      box.children[0].onclick = () => abrir('out');
+      box.children[1].onclick = () => abrir('vlc');
+      btn.replaceWith(box);
     }
-  }
-}, true);
-
-setInterval(() => document.querySelectorAll('*').forEach(el => !el.children.length && /VLC\s*\/\s*MX|MX/i.test(el.textContent) && (el.textContent = el.textContent.replace(/VLC\s*\/\s*MX|MX/gi, 'Outplayer / VLC'))), 1500);
+  });
+}, 1000);
 
 </script></body></html>
 
