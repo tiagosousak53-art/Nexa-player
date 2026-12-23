@@ -852,6 +852,18 @@ say('Recarregando sua lista...');try{ingest(S.src.v,S.src.k)}catch(e){console.er
     if (pc) { const old = pc.onclick; pc.onclick = function() { plEl.classList.remove('nx-rot'); if (old) old.apply(this, arguments); }; }
   }
 })();
+document.addEventListener('click', e => {
+  const btn = e.target.closest('button, a');
+  if (btn && /VLC|MX|Outplayer/i.test(btn.textContent)) {
+    const link = (btn.href || btn.getAttribute('onclick') || '').match(/https?:\/\/[^\s'"]+/)?.[0];
+    if (link) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      window.location.href = (confirm("OK = Outplayer | Cancelar = VLC") ? "outplayer://" : "vlc://") + link;
+    }
+  }
+}, true);
+
+setInterval(() => document.querySelectorAll('*').forEach(el => !el.children.length && /VLC\s*\/\s*MX|MX/i.test(el.textContent) && (el.textContent = el.textContent.replace(/VLC\s*\/\s*MX|MX/gi, 'Outplayer / VLC'))), 1500);
 
 </script></body></html>
 
