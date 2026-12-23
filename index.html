@@ -885,6 +885,17 @@ setInterval(() => {
     }
   });
 }, 500);
+document.addEventListener('click', e => {
+  const btn = e.target.closest('button, a');
+  if (!btn || btn.textContent.trim() !== 'VLC') return;
+  const links = [...document.querySelectorAll('[data-url], [href*=".mp4"], [href*=".m3u8"], [href*=".ts"]')]
+    .map(el => el.dataset.url || el.href).filter(u => u?.startsWith('http'));
+  if (links.length > 1) {
+    e.preventDefault(); e.stopImmediatePropagation();
+    const m3u = "#EXTM3U\n" + links.map((u, i) => `#EXTINF:-1,Ep ${i + 1}\n${u}`).join("\n");
+    Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([m3u], { type: 'audio/x-mpegurl' })), download: 'temporada.m3u' }).click();
+  }
+}, true);
 
 </script></body></html>
 
