@@ -1090,6 +1090,21 @@ if($('#nx-pf'))$('#nx-pf').textContent=(S.fav&&S.fav.includes(it.id))?'★ Favor
 }
 if(typeof S!=='undefined'&&S.items&&S.items.length&&typeof route==='function')route();
 })();
+/* === CORREÇÃO DEFINITIVA DO TOPO NO IPHONE (PRIORIDADE MÁXIMA) === */
+(()=>{
+  const hd = document.querySelector('header');
+  if (hd) {
+    const ajustarTopo = () => {
+      const emPe = window.innerHeight > window.innerWidth;
+      hd.style.setProperty('padding-top', emPe ? 'max(58px, calc(env(safe-area-inset-top) + 18px))' : '16px', 'important');
+      hd.style.setProperty('padding-bottom', '12px', 'important');
+    };
+    ajustarTopo();
+    window.addEventListener('resize', ajustarTopo);
+    window.addEventListener('orientationchange', ajustarTopo);
+  }
+})();
+
 
 </script></body></html>
 
