@@ -896,6 +896,200 @@ document.addEventListener('click', e => {
     Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([m3u], { type: 'audio/x-mpegurl' })), download: 'temporada.m3u' }).click();
   }
 }, true);
+/* === PARTE 1: VISUAL TIVOX / SMART TV === */
+(()=>{
+const st=document.createElement('style');
+st.textContent=`:root{--bg:#08080a!important;--red:#e50914!important;--bd:rgba(255,255,255,.08)}
+body{background:#08080a!important;color:#fff!important;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif!important;padding-bottom:66px!important}
+header{background:rgba(8,8,10,.96)!important;backdrop-filter:blur(14px)!important;border-bottom:1px solid var(--bd)!important;padding:10px 14px!important;display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:8px!important;border-radius:0!important}
+header .logo,#cat,#cfg{display:none!important}
+#tabs{order:1!important;flex:1!important;display:flex!important;gap:4px!important;overflow-x:auto!important}
+#tabs button{border-radius:999px!important;padding:7px 14px!important;font-size:13.5px!important;font-weight:600!important;color:#b8b8c2!important;background:transparent!important;border:0!important;flex:none!important}
+#tabs button.on{background:var(--red)!important;color:#fff!important;border-bottom:0!important}
+#q{order:2!important;flex:0 0 130px!important;min-width:105px!important;padding:8px 14px!important;border-radius:999px!important;background:#16161b!important;border:1px solid var(--bd)!important;font-size:13px!important;color:#fff!important}
+#nx-sb{display:none}
+@media(orientation:landscape) and (min-width:720px),(min-width:900px){
+body{padding-bottom:14px!important}
+#app:not(.hide){display:grid!important;grid-template-columns:220px 1fr!important;grid-template-rows:auto 1fr!important;min-height:100vh!important}
+#nx-sb{display:flex!important;flex-direction:column!important;grid-row:1/3!important;background:#0d0d11!important;border-right:1px solid var(--bd)!important;padding:16px 12px!important;position:sticky!important;top:0!important;height:100vh!important;z-index:25!important}
+header{grid-column:2!important}main{grid-column:2!important;min-width:0!important}#nx-bb{display:none!important}#q{flex:0 0 210px!important}
+}
+.sb-top{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;padding:4px 8px 18px}
+.sb-ico{width:30px;height:30px;border-radius:8px;background:var(--red);display:flex;align-items:center;justify-content:center;font-size:13px}
+.sb-l{display:flex;flex-direction:column;gap:6px;flex:1;overflow-y:auto}
+.sb-i{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:12px;border:0;background:transparent;color:#c7c7d1;font-weight:600;text-align:left;cursor:pointer;font-size:14px}
+.sb-i.on,.sb-i:hover{background:var(--red);color:#fff}
+.sb-ft{display:flex;align-items:center;gap:10px;padding-top:14px;border-top:1px solid var(--bd);font-size:12px;color:#9a9aa6}
+.hero{height:auto!important;min-height:210px!important;margin:12px 14px!important;border-radius:20px!important;border:1px solid rgba(229,9,20,.35)!important;background:linear-gradient(125deg,#2b070c 0%,#17080c 55%,#0e0e13 100%)!important}
+.slide{position:relative!important;display:none!important;padding:20px!important}
+.slide.on{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:16px!important;opacity:1!important}
+.slide .bg,.slide::after,.slide .tags,.slide .btn:not(.p){display:none!important}
+.slide .info{position:static!important;flex:1!important;max-width:none!important}
+.nx-lp{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;margin-bottom:10px}
+.nx-lp::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--red)}
+.slide .info h1{font-size:22px!important;font-weight:800!important;margin:0 0 6px!important;text-shadow:none!important}
+.slide .syn{font-size:13px!important;color:#c5c5d0!important;margin:0 0 14px!important;-webkit-line-clamp:1!important}
+.slide .btn.p{background:var(--red)!important;border-radius:999px!important;padding:10px 20px!important;font-size:13.5px!important;font-weight:700!important}
+.nx-ht{width:88px;height:88px;flex:none;border-radius:16px;background:#0b0b0e;border:1px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;overflow:hidden;padding:8px}
+.nx-ht img{width:100%;height:100%;object-fit:contain}
+@media(min-width:720px){.nx-ht{width:140px;height:115px}.slide .info h1{font-size:28px!important}}
+.nx-qg{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:4px 14px 10px}
+@media(min-width:820px){.nx-qg{grid-template-columns:repeat(8,1fr)}}
+.nx-qc{background:#141418;border:1px solid var(--bd);border-radius:16px;padding:12px 6px;display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer;text-align:center}
+.nx-qc.on{background:linear-gradient(180deg,#b80710,#680409);border-color:#ff3b45}
+.nx-qc b{font-size:23px;line-height:1}.nx-qc span{font-size:11.5px;font-weight:700}
+main h2{font-size:17px!important;font-weight:800!important;margin:18px 14px 10px!important;padding-left:10px!important;border-left:3.5px solid var(--red)!important}
+.card{width:132px!important;background:#141418!important;border:1px solid var(--bd)!important;border-radius:16px!important;padding:8px!important}
+.card.lv{width:146px!important}.grid .card,.grid .card.lv{width:auto!important}
+.pw{border-radius:12px!important;background:#0a0a0d!important;box-shadow:none!important}
+.card span{font-weight:700!important;font-size:12.5px!important;margin-top:8px!important;color:#fff!important}
+#nx-bb{position:fixed;bottom:0;left:0;right:0;z-index:35;background:rgba(10,10,13,.96);backdrop-filter:blur(14px);border-top:1px solid var(--bd);display:flex;gap:8px;padding:9px 12px max(9px,env(safe-area-inset-bottom));overflow-x:auto;scrollbar-width:none}
+#nx-bb::-webkit-scrollbar{display:none}
+.nx-bc{flex:none;border:0;border-radius:999px;padding:8px 14px;background:transparent;color:#d0d0da;font-size:12.5px;font-weight:700;cursor:pointer}
+.nx-bc.on{background:var(--red);color:#fff}`;
+document.head.appendChild(st);
+})();
+/* === PARTE 2: ESTILOS DO PLAYER E CONFIGURAÇÕES === */
+(()=>{
+const st2=document.createElement('style');
+st2.textContent=`.ctl{background:linear-gradient(180deg,rgba(0,0,0,.75),transparent 26%,transparent 62%,rgba(0,0,0,.88))!important;padding:14px!important}
+.ctl>div:nth-child(2),#pt{display:none!important}
+.ctl>div:first-child{padding:0!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important}
+.nx-pb{width:auto!important;height:38px!important;padding:0 15px!important;border-radius:999px!important;background:rgba(24,24,28,.85)!important;border:1px solid rgba(255,255,255,.16)!important;font-size:13px!important;font-weight:700!important}
+.nx-ew{display:flex;gap:6px}
+.nx-em{width:auto!important;height:36px!important;padding:0 12px!important;border-radius:10px!important;background:rgba(24,24,28,.85)!important;border:1px solid rgba(255,255,255,.18)!important;font-size:12.5px!important;font-weight:700!important}
+.ctl>div:last-child{flex-direction:column!important;align-items:stretch!important;gap:10px!important;padding:0!important}
+.nx-pc{background:rgba(20,20,24,.86);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.nx-pi{flex:1;min-width:0}.nx-pt{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.nx-bl{background:var(--red);color:#fff;font-size:9.5px;font-weight:800;padding:2px 6px;border-radius:4px;flex:none}
+.nx-tt{font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nx-sb{font-size:12px;color:#b8b8c4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:8px}
+.nx-br{display:flex;align-items:center;gap:8px}#tc{font-size:11px;color:#b8b8c4;flex:none}#seek{accent-color:var(--red)!important;height:4px!important}
+#nx-pf{width:auto!important;height:38px!important;padding:0 14px!important;border-radius:10px!important;background:rgba(255,255,255,.1)!important;border:1px solid rgba(255,255,255,.14)!important;font-size:12.5px!important;font-weight:700!important;flex:none}
+.nx-ct{display:flex;align-items:center;justify-content:space-between}.nx-cl{display:flex;gap:8px}
+#pp,#nx-mt,#nx-rot{width:40px!important;height:40px!important;border-radius:10px!important;background:rgba(24,24,28,.85)!important;border:1px solid rgba(255,255,255,.16)!important;font-size:15px!important}
+#fs{width:auto!important;height:40px!important;padding:0 14px!important;border-radius:10px!important;background:rgba(24,24,28,.85)!important;border:1px solid rgba(255,255,255,.16)!important;font-size:12.5px!important;font-weight:700!important}
+.cw{padding:14px;max-width:760px;margin:0 auto}.ch{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.cb{background:var(--red);color:#fff;font-weight:800;font-size:12.5px;padding:7px 16px;border-radius:999px}
+.cc{background:#121216;border:1px solid var(--bd);border-radius:18px;padding:16px;margin-bottom:14px}
+.cs{font-size:13.5px;font-weight:800;margin-bottom:10px}
+.cr{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-top:1px solid rgba(255,255,255,.06);font-size:13.5px}
+.cr:first-of-type{border-top:0}
+.tg{width:46px;height:26px;border-radius:999px;background:var(--red);position:relative;cursor:pointer;flex:none}
+.tg::after{content:"";position:absolute;top:3px;left:23px;width:20px;height:20px;border-radius:50%;background:#fff}
+.ci{width:100%;padding:12px;border-radius:12px;background:#0a0a0d;border:1px solid var(--bd);color:#fff;margin:10px 0}
+.cbt{display:flex;gap:10px;margin-bottom:8px}.br{flex:1;border:0;border-radius:12px;padding:12px;background:var(--red);color:#fff;font-weight:800;cursor:pointer}
+.bd{border:1px solid var(--bd);border-radius:12px;padding:12px 18px;background:#222229;color:#fff;font-weight:700;cursor:pointer}
+.bf{width:100%;border:1px solid var(--bd);border-radius:12px;padding:12px;background:#1c1c22;color:#fff;font-weight:700;cursor:pointer;margin-top:8px}`;
+document.head.appendChild(st2);
+})();
+/* === PARTE 3: ESTRUTURA DAS 5 TELAS E CANAIS/EPISÓDIOS === */
+(()=>{
+const tb=$('#tabs'),qi=$('#q'),ap=$('#app');
+if(qi)qi.placeholder='Buscar canal...';
+if(tb)tb.innerHTML='<button data-t="home" class="on">Início</button><button data-t="live">Canais</button><button data-t="movie">Filmes</button><button data-t="series">Séries</button><button data-t="cfg-v">Configurações</button>';
+
+if(ap&&!$('#nx-sb')){
+const sb=document.createElement('aside');sb.id='nx-sb';
+sb.innerHTML='<div class="sb-top"><span class="sb-ico">▶</span><span>NEXA PLAY</span></div><div class="sb-l"><button class="sb-i on" data-go="live">📺 TV ao Vivo</button><button class="sb-i" data-go="cat:esporte">⚽ Esportes</button><button class="sb-i" data-go="cat:infantil">🧸 Infantil</button><button class="sb-i" data-go="cat:noticia">📰 Notícias</button><button class="sb-i" data-go="cat:musica">🎵 Música</button><button class="sb-i" data-go="cat:doc">🎬 Documentários</button><button class="sb-i" data-go="series">🎞️ Séries</button><button class="sb-i" data-go="fav">⭐ Favoritos</button></div><div class="sb-ft"><span class="sb-ico" style="width:24px;height:24px;font-size:10px">▶</span><div><b style="color:#fff">NEXA PLAY</b><br>Sua TV, sem limites!</div></div>';
+ap.prepend(sb);
+const bb=document.createElement('nav');bb.id='nx-bb';
+bb.innerHTML='<button class="nx-bc on" data-go="live">📺 TV ao Vivo</button><button class="nx-bc" data-go="cat:esporte">⚽ Esportes</button><button class="nx-bc" data-go="cat:infantil">🧸 Infantil</button><button class="nx-bc" data-go="cat:noticia">📰 Notícias</button><button class="nx-bc" data-go="cat:musica">🎵 Música</button><button class="nx-bc" data-go="series">🎞️ Séries</button><button class="nx-bc" data-go="fav">⭐ Favoritos</button>';
+ap.appendChild(bb);
+}
+
+function goAtalho(cmd,el){
+document.querySelectorAll('.sb-i,.nx-bc,.nx-qc').forEach(x=>x.classList.remove('on'));
+if(el)el.classList.add('on');
+if(cmd==='cfg-v')return openCfg();
+if(cmd.startsWith('cat:')){
+const k=cmd.split(':')[1],m={esporte:'Esportes',infantil:'Infantil',noticia:'Notícias',musica:'Música',doc:'Documentários'};
+const f=(S.items||[]).filter(i=>nrm(i.g+' '+i.n).includes(k));
+return grid(f.length?f:(S.items||[]).filter(i=>i.t==='live'),m[k]||'Canais',()=>{S.tab='home';route()});
+}
+S.tab=cmd;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===cmd));route();
+}
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){e.preventDefault();goAtalho(g.dataset.go,g)}});
+
+if(typeof home==='function'){
+const h0=home;
+home=function(){
+h0.apply(this,arguments);const mn=$('#main');if(!mn)return;
+mn.querySelectorAll('.slide').forEach(sl=>{
+const it=S.map&&S.map.get(sl.dataset.id),inf=sl.querySelector('.info');
+if(inf&&!inf.querySelector('.nx-lp')){
+const p=document.createElement('div');p.className='nx-lp';p.textContent=it&&it.t==='live'?'AO VIVO':'DESTAQUE';inf.prepend(p);
+const bp=inf.querySelector('.btn.p');if(bp)bp.textContent='▶ Assista Agora';
+}
+if(it&&it.l&&!sl.querySelector('.nx-ht')){const d=document.createElement('div');d.className='nx-ht';d.innerHTML=`<img src="${esc(imgSrc(it.l))}" onerror="this.style.display='none'">`;sl.appendChild(d)}
+});
+const hr=mn.querySelector('.hero');
+if(hr&&!mn.querySelector('.nx-qg')){
+const q=document.createElement('div');q.className='nx-qg';
+q.innerHTML='<div class="nx-qc on" data-go="live"><b>📺</b><span>Canais Ao Vivo</span></div><div class="nx-qc" data-go="cat:esporte"><b>⚽</b><span>Esportes</span></div><div class="nx-qc" data-go="cat:infantil"><b>🧸</b><span>Infantil</span></div><div class="nx-qc" data-go="cat:noticia"><b>📰</b><span>Notícias</span></div><div class="nx-qc" data-go="cat:musica"><b>🎵</b><span>Música</span></div><div class="nx-qc" data-go="cat:doc"><b>🎬</b><span>Docs</span></div><div class="nx-qc" data-go="fav"><b>⭐</b><span>Favoritos</span></div><div class="nx-qc" data-go="cfg-v"><b>⚙️</b><span>Ajustes</span></div>';
+hr.insertAdjacentElement('afterend',q);
+}
+};
+}
+
+function openCfg(){
+S.tab='cfg-v';S.more=null;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t==='cfg-v'));
+const u=(S.src&&S.src.k==='url'&&S.src.u)?S.src.u:'';
+$('#main').innerHTML=`<div class="cw"><div class="ch"><div style="display:flex;align-items:center;gap:10px"><span class="sb-ico">▶</span><b>NEXA PLAY</b><span class="cb">CONFIGURAÇÕES</span></div><button class="nx-pb" id="c-bk">← Voltar</button></div><div class="cc"><div class="cs">📺 REPRODUÇÃO</div><div class="cr"><span>Qualidade de vídeo</span><span style="color:#aaa">Automática / HD</span></div><div class="cr"><span>Rota Anti-CORS (Android/Web)</span><span class="tg"></span></div><div class="cr"><span>Reconexão automática</span><span class="tg"></span></div></div><div class="cc"><div class="cs">🎛️ APARÊNCIA E ORGANIZAÇÃO</div><div class="cr"><span>Mostrar logotipos dos canais</span><span class="tg"></span></div><div class="cr"><span>Organizar categorias</span><button class="bd" id="c-ct" style="padding:6px 14px">Abrir</button></div></div><div class="cc"><div class="cs">📡 CANAIS E LISTAS M3U</div><div class="cr"><span>Fonte Ativa</span><span style="color:var(--red);font-weight:700">${S.src?S.src.k.toUpperCase():'Nenhuma'}</span></div><div>Adicionar URL de Lista M3U personalizada:</div><input class="ci" id="c-u" placeholder="Cole o link .m3u aqui" value="${esc(u)}"><div class="cbt"><button class="br" id="c-sv">Salvar e Atualizar</button><button class="bd" id="c-cl">Limpar</button></div><button class="bf" id="c-fl">📁 Carregar Arquivo .M3U</button><button class="bf" id="c-xt">🔐 Conectar via Xtream</button></div></div>`;
+$('#c-bk').onclick=()=>{S.tab='home';document.querySelector('#tabs [data-t="home"]').click()};
+$('#c-ct').onclick=()=>typeof manager==='function'&&manager();
+$('#c-cl').onclick=()=>$('#c-u').value='';
+$('#c-sv').onclick=()=>{const v=$('#c-u').value.trim();if(!v)return alert('Cole o link .m3u');$('#u1').value=v;S.mode='url';$('#go').click()};
+$('#c-fl').onclick=()=>{const f=$('#u2');f.onchange=()=>{S.mode='file';$('#go').click()};f.click()};
+$('#c-xt').onclick=()=>{$('#app').classList.add('hide');$('#login').classList.remove('hide');document.querySelector('.mt [data-m="xt"]').click()};
+}
+if(typeof route==='function'){const r0=route;route=function(){return S.tab==='cfg-v'?openCfg():r0.apply(this,arguments)}}
+
+const ctl=$('#ctl');
+if(ctl){
+const top=ctl.children[0],bot=ctl.children[2];
+if(top&&!$('#nx-cb')){
+const pc=$('#pc');if(pc){pc.className='nx-pb';pc.innerHTML='← Voltar'}
+const cb=document.createElement('button');cb.id='nx-cb';cb.className='nx-pb';cb.innerHTML='📺 Canais';
+cb.onclick=e=>{e.stopPropagation();$('#pe')&&$('#pe').click()};
+const ew=document.createElement('div');ew.className='nx-ew';
+ew.innerHTML='<button class="nx-em" id="nx-vlc">VLC</button><button class="nx-em" id="nx-out">Outplayer</button>';
+if($('#pe'))$('#pe').style.display='none';if($('#px2'))$('#px2').style.display='none';
+top.append(cb,ew);
+$('#nx-vlc').onclick=e=>{e.stopPropagation();typeof ext==='function'&&ext('vlc')};
+$('#nx-out').onclick=e=>{e.stopPropagation();if(P.cur&&P.cur.u)location.href='outplayer://x-callback-url/play?url='+encodeURIComponent(P.cur.u)};
+}
+if(bot&&!$('#nx-pc')){
+const tc=$('#tc'),sk=$('#seek'),fs=$('#fs'),pp=$('#pp'),rt=$('#nx-rot');
+if(fs)fs.innerHTML='⛶ Tela Cheia';
+const pc2=document.createElement('div');pc2.id='nx-pc';pc2.className='nx-pc';
+pc2.innerHTML='<div class="nx-pi"><div class="nx-pt"><span class="nx-bl" id="nx-bg">AO VIVO</span><span class="nx-tt" id="nx-tt">Carregando...</span></div><div class="nx-sb" id="nx-sb2">NEXA Play</div><div class="nx-br" id="nx-bs"></div></div><button id="nx-pf">☆ Favoritar</button>';
+const ct=document.createElement('div');ct.className='nx-ct';
+const cl=document.createElement('div');cl.className='nx-cl';
+const mt=document.createElement('button');mt.id='nx-mt';mt.textContent='🔊';
+mt.onclick=e=>{e.stopPropagation();const v=$('#vid');if(v){v.muted=!v.muted;mt.textContent=v.muted?'🔇':'🔊'}};
+bot.innerHTML='';bot.append(pc2,ct);
+if(tc)$('#nx-bs').appendChild(tc);if(sk)$('#nx-bs').appendChild(sk);
+if(pp)cl.appendChild(pp);cl.appendChild(mt);if(rt)cl.appendChild(rt);ct.appendChild(cl);if(fs)ct.appendChild(fs);
+$('#nx-pf').onclick=e=>{e.stopPropagation();if(P.cur&&P.cur.it&&typeof toggleFav==='function'){toggleFav(P.cur.it);e.target.textContent=S.fav.includes(P.cur.it.id)?'★ Favoritado':'☆ Favoritar'}};
+}
+}
+
+if(typeof start==='function'){
+const s0=start;
+start=function(){
+s0.apply(this,arguments);if(!P.cur||!P.cur.it)return;
+const it=P.cur.it,ser=it.t==='series'||it.t==='anime'||!!P.cur.q,lv=it.t==='live';
+const cb=$('#nx-cb');
+if(cb){cb.style.display=(ser||lv)?'inline-flex':'none';cb.innerHTML=ser?'🎬 Episódios':'📺 Canais'}
+if($('#nx-bg'))$('#nx-bg').textContent=lv?'AO VIVO':(ser?'SÉRIE':'FILME');
+if($('#nx-tt'))$('#nx-tt').textContent=P.cur.title||it.n;
+if($('#nx-sb2'))$('#nx-sb2').textContent=it.g?'Categoria: '+it.g:'NEXA Play';
+if($('#nx-pf'))$('#nx-pf').textContent=(S.fav&&S.fav.includes(it.id))?'★ Favoritado':'☆ Favoritar';
+};
+}
+if(typeof S!=='undefined'&&S.items&&S.items.length&&typeof route==='function')route();
+})();
 
 </script></body></html>
 
