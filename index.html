@@ -1104,6 +1104,139 @@ if(typeof S!=='undefined'&&S.items&&S.items.length&&typeof route==='function')ro
     window.addEventListener('orientationchange', ajustarTopo);
   }
 })();
+/* === PACOTE ÚNICO FINAL: ERRO CENTRAL, CANAIS/EPISÓDIOS, FAVORITAR E TELA CHEIA === */
+(()=>{
+const $ = s => document.querySelector(s);
+
+const st = document.createElement('style');
+st.textContent = `
+#player .ctl{opacity:1!important;pointer-events:auto!important;display:flex!important;flex-direction:column!important;justify-content:space-between!important;padding:14px!important}
+#player .ctl.off{opacity:0!important;pointer-events:none!important}
+#player.has-err .ctl{opacity:1!important;pointer-events:auto!important}
+#player .ctl>div:first-child{display:flex!important;align-items:center!important;justify-content:space-between!important;width:100%!important;padding-top:max(44px,env(safe-area-inset-top))!important;z-index:5!important}
+@media(orientation:landscape){#player .ctl>div:first-child{padding-top:12px!important}}
+#nx-ew{display:flex!important;align-items:center!important;gap:6px!important}
+.nx-em{display:inline-flex!important;align-items:center!important;justify-content:center!important;height:36px!important;padding:0 13px!important;border-radius:999px!important;background:rgba(24,24,28,.9)!important;border:1px solid rgba(255,255,255,.18)!important;color:#fff!important;font-size:12.5px!important;font-weight:700!important;cursor:pointer!important}
+#perr{position:fixed!important;top:50%!important;left:50%!important;transform:translate(-50%,-50%)!important;width:min(88%,360px)!important;background:rgba(16,16,20,.96)!important;border:1.5px solid #e50914!important;border-radius:18px!important;padding:20px 18px!important;text-align:center!important;z-index:10!important;box-shadow:0 16px 40px rgba(0,0,0,.85)!important}
+.nx-et{color:#e50914;font-size:17px;font-weight:800;margin-bottom:6px}
+.nx-es{color:#d0d0da;font-size:13px;margin-bottom:16px}
+.nx-eb{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.nx-br1{border:0;border-radius:12px;padding:12px 10px;background:#e50914;color:#fff;font-size:13px;font-weight:800;cursor:pointer;line-height:1.2}
+.nx-br2{border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:12px 10px;background:#26262e;color:#fff;font-size:13px;font-weight:700;cursor:pointer;line-height:1.2}
+#pst{display:none!important}`;
+document.head.appendChild(st);
+
+// 1. Caixa de erro centralizada + Tentar novamente / Alternar Rota
+const perr = $('#perr');
+if (perr) {
+  perr.innerHTML = `<div class="nx-et">Canal indisponível</div><div class="nx-es">Falha ao carregar transmissão.</div><div class="nx-eb"><button class="nx-br1" id="nx-try">Tentar<br>novamente</button><button class="nx-br2" id="nx-alt">Alternar<br>Rota</button></div>`;
+  $('#nx-try').onclick = e => {
+    e.stopPropagation();
+    perr.classList.remove('show');
+    $('#player').classList.remove('has-err');
+    if (typeof start === 'function' && P.cur) start();
+  };
+  $('#nx-alt').onclick = e => {
+    e.stopPropagation();
+    perr.classList.remove('show');
+    $('#player').classList.remove('has-err');
+    if (typeof run === 'function' && P.q && P.q.length) { P.i = (P.i + 1) % P.q.length; run(); }
+    else if (typeof start === 'function' && P.cur) start();
+  };
+}
+
+// 2. Botão ☆ Favoritar funcional
+const btnFav = $('#nx-pf');
+const syncFav = () => {
+  if (!btnFav) return;
+  const it = P.cur && P.cur.it;
+  const ativo = it && Array.isArray(S.fav) && S.fav.includes(it.id);
+  btnFav.textContent = ativo ? '★ Favoritado' : '☆ Favoritar';
+  btnFav.style.background = ativo ? 'rgba(229,9,20,0.85)' : 'rgba(255,255,255,0.1)';
+  btnFav.style.borderColor = ativo ? '#e50914' : 'rgba(255,255,255,0.14)';
+};
+if (btnFav) {
+  btnFav.onclick = e => {
+    e.preventDefault(); e.stopPropagation();
+    const it = P.cur && P.cur.it;
+    if (!it) return;
+    if (typeof toggleFav === 'function') toggleFav(it);
+    else {
+      const i = S.fav.indexOf(it.id);
+      i < 0 ? S.fav.push(it.id) : S.fav.splice(i, 1);
+      localStorage.setItem('fav', JSON.stringify(S.fav));
+    }
+    syncFav();
+  };
+}
+
+// 3. Botão ⛶ Tela Cheia (iPhone Safari + Android + PC)
+const btnFs = $('#fs'), pl = $('#player'), vid = $('#vid');
+if (btnFs && pl) {
+  const syncFs = () => {
+    const aberto = !!(document.fullscreenElement || document.webkitFullscreenElement || pl.classList.contains('nx-rot'));
+    btnFs.innerHTML = aberto ? '✕ Sair Tela Cheia' : '⛶ Tela Cheia';
+  };
+  btnFs.onclick = e => {
+    e.preventDefault(); e.stopPropagation();
+    try {
+      if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else if (pl.classList.contains('nx-rot')) pl.classList.remove('nx-rot');
+      else if (pl.requestFullscreen) pl.requestFullscreen().catch(() => pl.classList.toggle('nx-rot'));
+      else if (pl.webkitRequestFullscreen) pl.webkitRequestFullscreen();
+      else if (vid && vid.webkitEnterFullscreen && window.innerWidth > window.innerHeight) vid.webkitEnterFullscreen();
+      else pl.classList.toggle('nx-rot');
+    } catch { pl.classList.toggle('nx-rot'); }
+    setTimeout(syncFs, 120);
+  };
+  document.addEventListener('fullscreenchange', syncFs);
+  document.addEventListener('webkitfullscreenchange', syncFs);
+}
+
+// 4. Integração com início e erro do player
+if (typeof fail === 'function') {
+  const f0 = fail;
+  fail = function() {
+    f0.apply(this, arguments);
+    if (pl) pl.classList.add('has-err');
+    if (typeof showUI === 'function') showUI();
+  };
+}
+
+if (typeof start === 'function') {
+  const s0 = start;
+  start = function() {
+    if (pl) pl.classList.remove('has-err');
+    s0.apply(this, arguments);
+    const it = P.cur && P.cur.it;
+    const top = document.querySelector('#ctl>div:first-child');
+
+    // Garante VLC e Outplayer únicos no canto direito
+    document.querySelectorAll('.nx-ew').forEach(el => el.remove());
+    if (top && !$('#nx-ew')) {
+      const ew = document.createElement('div');
+      ew.id = 'nx-ew';
+      ew.innerHTML = '<button class="nx-em" id="nx-vlc2">VLC</button><button class="nx-em" id="nx-out2">Outplayer</button>';
+      top.appendChild(ew);
+      $('#nx-vlc2').onclick = e => { e.stopPropagation(); typeof ext === 'function' && ext('vlc'); };
+      $('#nx-out2').onclick = e => { e.stopPropagation(); if (P.cur && P.cur.u) location.href = 'outplayer://x-callback-url/play?url=' + encodeURIComponent(P.cur.u); };
+    }
+
+    // Troca dinâmica: Canais (TV ao Vivo) vs Episódios (Séries)
+    const cb = $('#nx-cb');
+    if (cb && it) {
+      const ser = it.t === 'series' || it.t === 'anime' || !!P.cur.q;
+      const lv = it.t === 'live';
+      cb.style.display = (ser || lv) ? 'inline-flex' : 'none';
+      cb.innerHTML = ser ? '🎬 Episódios' : '📺 Canais';
+    }
+
+    const bg = $('#nx-bg');
+    if (bg && it) bg.textContent = it.t === 'live' ? 'AO VIVO' : 'VOD';
+    syncFav();
+  };
+}
+})();
 
 
 </script></body></html>
